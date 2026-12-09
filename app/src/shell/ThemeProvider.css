@@ -1,0 +1,4 @@
+/* Theme changes cross-fade the frame rather than flashing. */
+html {
+  transition: background-color var(--dur) var(--ease);
+}

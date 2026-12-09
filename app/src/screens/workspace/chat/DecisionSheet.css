@@ -1,0 +1,344 @@
+/* The decision sheet: approval, progress, compare and record. */
+
+/* ---------- the person's band: nothing in the chat looks like this ---------- */
+
+.decision-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-8) var(--space-4) var(--space-6);
+  background: var(--surface-sunken);
+  border-bottom: 2px solid var(--decision-line);
+}
+
+.decision-band__label {
+  font-family: var(--font-heading);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.decision-band__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.decision-band__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.decision-band__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.decision-band__name {
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}
+
+.decision-band__seat {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.decision-band__sentence {
+  max-width: 56ch;
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+/* ---------- shared body ---------- */
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.decision__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.decision__title {
+  font-size: var(--text-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.decision__kind,
+.decision__muted {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.decision__scene {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+}
+
+.decision__scene-file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.decision__scene-file svg {
+  flex-shrink: 0;
+  color: var(--ink-3);
+}
+
+.decision__asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.decision__asked strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.decision__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.decision__before {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.decision__before .picture,
+.record-pictures .picture {
+  border-radius: var(--radius-control);
+}
+
+.decision__caption {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.decision__standing {
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.decision__history {
+  align-self: flex-start;
+  font-size: var(--text-body);
+}
+
+.decision-sheet .sheet__footer {
+  gap: var(--space-2);
+}
+
+.decision-sheet__foot-note {
+  margin-right: auto;
+  max-width: 44ch;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.decision-sheet__foot-error {
+  font-size: var(--text-small);
+}
+
+.decision-sheet--approval .sheet__footer {
+  border-top: 2px solid var(--decision-line);
+  background: var(--surface-sunken);
+}
+
+/* ---------- the item table ---------- */
+
+.item-table {
+  width: 100%;
+  font-size: var(--text-small);
+}
+
+.item-table th {
+  padding: 0 var(--space-3) 6px 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  font-family: var(--font-heading);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ink-3);
+}
+
+.item-table td {
+  padding: 8px var(--space-3) 8px 0;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.item-table__object {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.item-table__property {
+  display: block;
+  font-size: var(--text-label);
+  color: var(--ink-3);
+}
+
+.item-table__locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: var(--text-label);
+  color: var(--warning);
+}
+
+.item-table__old {
+  color: var(--ink-2);
+}
+
+.item-table__new {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ---------- progress ---------- */
+
+.apply-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.apply-steps__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-body-lg);
+  color: var(--ink-3);
+}
+
+.apply-steps__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.apply-steps__item.is-done {
+  color: var(--ink-2);
+}
+
+.apply-steps__item.is-done .apply-steps__icon {
+  color: var(--ok);
+}
+
+.apply-steps__item.is-current {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ---------- compare ---------- */
+
+.decision--compare {
+  gap: var(--space-5);
+}
+
+.compare-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.compare-meta__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.compare-meta__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.compare-meta__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.compare-meta__record {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---------- record ---------- */
+
+.record-pictures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.record-pictures figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- objects differ ---------- */
+
+.differ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.differ__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  font-weight: 500;
+}

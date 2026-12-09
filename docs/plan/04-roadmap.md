@@ -4,6 +4,8 @@ Status: proposed, 2026-12-09. Stages 0 to 5 follow the order you agreed. Stages 
 
 **One rule governs every stage:** a stage is finished when its test passes in real 3ds Max on the Windows workstation, with a person using it. Tests that pass without Max do not finish a stage.
 
+**Change on 2026-12-09: screens first.** You asked for the app's screens before anything else. They are built now, on sample data, against the same interface the Guard will offer. That makes them the real app's screens, to be connected in Stage 3, and not mock-ups to be thrown away. They do not finish any stage: the rule above still holds.
+
 ## How these stages cover the brief's eleven
 
 | The brief's stage | Where it lands here |

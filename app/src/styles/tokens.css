@@ -1,0 +1,86 @@
+/* Sthyra OS design tokens. Names are fixed by the plan (C3). Colours live only in this file. */
+
+:root {
+  color-scheme: light;
+
+  --paper: #FAFAF8;
+  --surface: #FFFFFF;
+  --surface-sunken: #F4F3EF;
+  --ink: #16161A;
+  --ink-2: #5E5E66;
+  --ink-3: #6A6A74;
+  --on-ink: #FAFAF8;
+  --hairline: #E7E6E2;
+  --hairline-strong: #D6D5D0;
+  --accent: #C6BFFF;
+  --accent-wash: #F1EFFF;
+  --ok: #3A7355;
+  --warning: #8F6218;
+  --danger: #A8433B;
+  --scrim: rgb(22 22 26 / 0.32);
+  /* The 2 px line under "Your decision": full ink in light; quieter in dark, where ink would glare. */
+  --decision-line: var(--ink);
+
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: 'Manrope Variable', 'Inter Variable', sans-serif;
+
+  --text-label: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-body-lg: 14px;
+  --text-title: 16px;
+  --text-heading: 20px;
+  --text-display: 26px;
+  --tracking-label: 0.08em;
+  --leading-tight: 1.25;
+  --leading-body: 1.5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-tag: 6px;
+
+  --control-h: 32px;
+  --control-h-sm: 26px;
+
+  --sidebar-w: 72px;
+  --topbar-h: 44px;
+  --panel-w-left: 264px;
+  --panel-w-right: 304px;
+  --rail-w: 40px;
+
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --focus-halo: 0 0 0 6px var(--accent);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #111113;
+  --surface: #18181B;
+  --surface-sunken: #1F1F23;
+  --ink: #F2F1EE;
+  --ink-2: #A9A9B2;
+  --ink-3: #8C8C96;
+  --on-ink: #16161A;
+  --hairline: #2A2A2F;
+  --hairline-strong: #3A3A41;
+  --accent: #C6BFFF;
+  --accent-wash: #26233A;
+  --ok: #7DBF9C;
+  --warning: #D9A857;
+  --danger: #E08A82;
+  --scrim: rgb(0 0 0 / 0.5);
+  --decision-line: var(--ink-3);
+}

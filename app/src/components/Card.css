@@ -1,0 +1,34 @@
+.card {
+  position: relative;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+}
+
+.card--pad-none {
+  padding: 0;
+  overflow: hidden;
+}
+
+.card--pad-md {
+  padding: var(--space-4);
+}
+
+.card--pad-lg {
+  padding: var(--space-6);
+}
+
+.card--interactive {
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.card--interactive:hover {
+  border-color: var(--hairline-strong);
+}
+
+a:focus-visible > .card,
+.card--interactive:focus-visible {
+  border-color: var(--ink-3);
+}

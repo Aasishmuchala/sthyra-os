@@ -1,0 +1,144 @@
+// House rules as tests (C12). Reads every .ts, .tsx and .css file under app/src except tests.
+
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SRC = resolve(HERE, '..');
+const APP = resolve(HERE, '../..');
+
+interface SourceFile {
+  path: string; // relative to src, with forward slashes
+  lines: string[];
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+
+const FILES: SourceFile[] = walk(SRC)
+  .filter((file) => /\.(ts|tsx|css)$/.test(file) && !/\.test\.[^.]+$/.test(file))
+  .map((file) => ({
+    path: relative(SRC, file).split(sep).join('/'),
+    lines: readFileSync(file, 'utf8').split('\n'),
+  }));
+
+function findings(files: SourceFile[], check: (line: string) => string | null): string[] {
+  const out: string[] = [];
+  for (const file of files) {
+    file.lines.forEach((line, i) => {
+      const hit = check(line);
+      if (hit) out.push(`${file.path}:${i + 1}: ${hit}: ${line.trim()}`);
+    });
+  }
+  return out;
+}
+
+const under = (...prefixes: string[]) => (f: SourceFile) => prefixes.some((p) => f.path.startsWith(p) || f.path === p);
+
+describe('conventions', () => {
+  it('reads the source tree', () => {
+    expect(FILES.length).toBeGreaterThan(40);
+    expect(FILES.some((f) => f.path === 'styles/tokens.css')).toBe(true);
+  });
+
+  it('1. nothing reaches the network', () => {
+    const patterns: [RegExp, string][] = [
+      [/https?:\/\//, 'a web address'],
+      [/\bfetch\(/, 'fetch('],
+      [/XMLHttpRequest/, 'XMLHttpRequest'],
+      [/WebSocket\(/, 'WebSocket('],
+      [/EventSource\(/, 'EventSource('],
+      [/sendBeacon/, 'sendBeacon'],
+      [/@import\s+url\(/, '@import url('],
+    ];
+    const hits = findings(FILES, (line) => patterns.find(([re]) => re.test(line))?.[1] ?? null);
+    expect(hits).toEqual([]);
+  });
+
+  it('2. colours live only in styles/tokens.css', () => {
+    const css = FILES.filter((f) => f.path.endsWith('.css') && f.path !== 'styles/tokens.css');
+    const hits = findings(css, (line) => {
+      const code = line.replace(/\/\*.*?\*\//g, '');
+      if (/#[0-9a-fA-F]{3,8}\b/.test(code) && !/^\s*#[\w-]+\s*[,{]/.test(code)) return 'a hex colour';
+      if (/\brgba?\(/.test(code)) return 'rgb(';
+      if (/\bhsla?\(/.test(code)) return 'hsl(';
+      if (/gradient\(/.test(code)) return 'a gradient';
+      const shadow = code.match(/box-shadow\s*:\s*([^;]+)/);
+      if (shadow && !/^(none|var\(--[\w-]+\))\s*(!important)?\s*$/.test(shadow[1].trim())) return 'a box-shadow that is not none or a token';
+      return null;
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it('3. no banned words, no emoji, nothing shaped like a secret', () => {
+    const scoped = FILES.filter(under('screens/', 'shell/', 'components/', 'guard/sample/', 'guard/labels.ts'));
+    const banned: [RegExp, string][] = [
+      [/(?<!max )\bplugins?\b/i, '"plugin" without "Max"'],
+      [/\bagents?\b/i, 'agent'],
+      [/\bbots?\b/i, 'bot'],
+      [/\borchestrator\b/i, 'orchestrator'],
+      [/\bfarm\b/i, 'farm'],
+      [/\bmarketplace\b/i, 'marketplace'],
+      [/\bquarantine\b/i, 'quarantine'],
+      [/\bauto-approve\b/i, 'auto-approve'],
+      [/\btrust mode\b/i, 'trust mode'],
+      [/\badd-on\b/i, 'add-on'],
+      [/\bAI render\b/i, 'AI render'],
+      [/\bAI image\b/i, 'AI image'],
+      [/\p{Extended_Pictographic}/u, 'an emoji or pictograph'],
+      [/\b(sk|rk|pk)-[A-Za-z0-9_-]{12,}/, 'something shaped like a secret'],
+    ];
+    const hits = findings(scoped, (line) => banned.find(([re]) => re.test(line))?.[1] ?? null);
+    expect(scoped.length).toBeGreaterThan(20);
+    expect(hits).toEqual([]);
+  });
+
+  it('4. screens and the shell never import the sample Guard', () => {
+    const scoped = FILES.filter(under('screens/', 'shell/'));
+    const hits = findings(scoped, (line) =>
+      /(?:from|import)\s*\(?\s*['"][^'"]*guard\/sample[^'"]*['"]/.test(line) ? 'an import of guard/sample' : null,
+    );
+    expect(hits).toEqual([]);
+  });
+
+  it('6. every font-size is a --text-* token or inherit (one type scale)', () => {
+    const css = FILES.filter((f) => f.path.endsWith('.css') && f.path !== 'styles/tokens.css');
+    const hits = findings(css, (line) => {
+      const code = line.replace(/\/\*.*?\*\//g, '');
+      const size = code.match(/font-size\s*:\s*([^;]+)/);
+      if (!size) return null;
+      return /^(var\(--text-[a-z-]+\)|inherit)\s*(!important)?\s*$/.test(size[1].trim()) ? null : 'a font-size off the type scale';
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it('5. package.json has exactly the pinned dependencies', () => {
+    const pkg = JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(
+      ['@fontsource-variable/inter', '@fontsource-variable/manrope', 'lucide-react', 'react', 'react-dom', 'react-router'].sort(),
+    );
+    expect(Object.keys(pkg.devDependencies).sort()).toEqual(
+      [
+        '@testing-library/jest-dom',
+        '@testing-library/react',
+        '@testing-library/user-event',
+        '@types/node',
+        '@types/react',
+        '@types/react-dom',
+        '@vitejs/plugin-react',
+        'jsdom',
+        'typescript',
+        'vite',
+        'vitest',
+      ].sort(),
+    );
+  });
+});

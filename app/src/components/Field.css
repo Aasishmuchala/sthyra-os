@@ -1,0 +1,146 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Restyled from outside: ProjectsScreen.css (`.folder-choice .field__label`). */
+.field__label {
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  color: var(--ink-2);
+}
+
+.field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.field__input,
+.field__select,
+.field__textarea {
+  width: 100%;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.field__input,
+.field__select {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+}
+
+.field__control--sm .field__input,
+.field__control--sm .field__select {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
+}
+
+.field__control.has-prefix .field__input {
+  padding-left: 24px;
+}
+
+.field__prefix {
+  position: absolute;
+  left: 10px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.field__control--sm .field__prefix {
+  left: 8px;
+}
+
+.field__select {
+  appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+}
+
+.field__control--sm .field__select {
+  padding-right: 24px;
+}
+
+.field__chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.field__textarea {
+  display: block;
+  padding: 9px var(--space-3);
+  line-height: var(--leading-body);
+  resize: vertical;
+  min-height: 64px;
+}
+
+.field__textarea--sm {
+  font-size: var(--text-small);
+  min-height: 48px;
+}
+
+.field__input::placeholder,
+.field__textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.field__input:hover:not(:disabled),
+.field__select:hover:not(:disabled),
+.field__textarea:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+.field__input:focus-visible,
+.field__select:focus-visible,
+.field__textarea:focus-visible {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+/* `bare`: the surrounding frame draws the border and shows the focus (it uses :focus-within). */
+.field__textarea--bare,
+.field__textarea--bare:hover:not(:disabled),
+.field__textarea--bare:focus-visible {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+  resize: none;
+}
+
+.field__input:disabled,
+.field__select:disabled,
+.field__textarea:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.field.has-error .field__input,
+.field.has-error .field__select,
+.field.has-error .field__textarea {
+  border-color: var(--danger);
+}
+
+.field__hint,
+.field__error {
+  font-size: var(--text-small);
+  line-height: var(--leading-tight);
+  color: var(--ink-3);
+}
+
+.field__error {
+  color: var(--danger);
+}

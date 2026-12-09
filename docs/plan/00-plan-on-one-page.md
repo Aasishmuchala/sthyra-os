@@ -10,6 +10,7 @@ A Windows app for the studio. You pick a Project, talk to it, and it does real w
 
 | Stage | You can… | Finished when |
 |---|---|---|
+| **Screens first** (your request, 2026-12-09) | Click through every screen of the app on sample data, before it is connected to anything | You have seen the screens and said what to change |
 | **0. Ground truth** | Ask questions about the open scene from Claude Code on the workstation. Read a one-page report on which of your tools really run in Max | Every tool has a pass or fail line |
 | **1. Material from a reference** | Give a photo, say "make the selected surface this", see before and after, then Keep or Reverse | 10 references on a real Veranza scene: 7 kept, all 10 reverse cleanly, the building untouched |
 | **2. Library and free sources** | "Find the closest material we already own." Search every linked folder by picture or words. Poly Haven and ambientCG downloaded automatically | The right material is in the top five for 8 of 10 |

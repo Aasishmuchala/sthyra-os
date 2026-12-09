@@ -1,0 +1,238 @@
+/* The shot book: a toolbar, then one card per camera. Renders are the only strong colour. */
+
+.shots-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.shots-toolbar__count {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.shots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-6);
+}
+
+@media (min-width: 1400px) {
+  .shots-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 2000px) {
+  .shots-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.shots-grid > li {
+  min-width: 0;
+}
+
+.shot-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.shot-card .picture {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.shot-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  padding: var(--space-4) var(--space-5) var(--space-4);
+}
+
+.shot-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.shot-card__camera {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* The camera name opens the sheet; the whole card is its hit area. */
+.shot-card__open {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+.shot-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.shot-card__open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.shot-card__open:focus-visible::after {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: var(--focus-halo);
+}
+
+.shot-card__scene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.shot-card__sep {
+  color: var(--ink-3);
+}
+
+.shot-card__stale {
+  font-size: var(--text-small);
+  color: var(--warning);
+  overflow-wrap: anywhere;
+}
+
+.shot-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.shot-card__body > .shot-card__foot {
+  margin-top: auto;
+}
+
+.shot-card__scene + .shot-card__foot,
+.shot-card__stale + .shot-card__foot {
+  margin-top: var(--space-2);
+}
+
+.shot-card__notes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.shot-card__notes.has-open {
+  color: var(--ink);
+}
+
+.shot-card__ledger {
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+/* The sheet */
+
+.shot-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.shot-sheet__picture .picture {
+  border-radius: var(--radius-control);
+}
+
+.shot-sheet__status {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: end;
+  gap: var(--space-5);
+}
+
+.shot-sheet__scene {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 6px;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.shot-sheet__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.shot-sheet__count {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.shot-notes {
+  display: flex;
+  flex-direction: column;
+}
+
+.shot-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.shot-note:first-child {
+  padding-top: var(--space-1);
+}
+
+.shot-note:last-child {
+  border-bottom: 0;
+}
+
+.shot-note__text {
+  font-size: var(--text-body-lg);
+  line-height: var(--leading-body);
+  color: var(--ink);
+}
+
+.shot-note__meta {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.shot-note__done {
+  margin-top: var(--space-1);
+}
+
+.shot-note.is-done .shot-note__text {
+  color: var(--ink-2);
+  font-size: var(--text-body);
+}
+
+.shot-notes__done {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}

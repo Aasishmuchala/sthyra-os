@@ -1,0 +1,229 @@
+/* History: a quiet timeline. Time on the left, a hairline spine with a dot per entry, the record on the right. */
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+.history__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.history__search {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.history__selects {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.history__selects .field {
+  width: 148px;
+}
+
+.history__lead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.history__written {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.history__written svg {
+  color: var(--ink-3);
+}
+
+.history__count {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.history__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.history-day__label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) 0;
+  background: var(--paper);
+}
+
+.history-day__list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* One entry */
+
+.history-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 20px minmax(0, 1fr) minmax(0, max-content);
+  align-items: start;
+  column-gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.history-row + .history-row {
+  border-top: 1px solid var(--hairline);
+}
+
+.history-row__time {
+  padding-top: 2px;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+/* The spine runs through every row; the dot marks this entry. */
+.history-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(48px + var(--space-3) + 9.5px);
+  width: 1px;
+  background: var(--hairline);
+}
+
+.history-row__dot {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.history-row--kept .history-row__dot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.history-row--reversed .history-row__dot {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.history-row--refusal .history-row__dot {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.history-row--rejection .history-row__dot,
+.history-row--approval .history-row__dot,
+.history-row--standing-approval .history-row__dot {
+  border-color: var(--ink);
+}
+
+.history-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.history-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.history-row__kind {
+  flex-shrink: 0;
+  display: inline-flex;
+  min-width: 104px;
+}
+
+.history-row__kind-text {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  line-height: 20px;
+}
+
+.history-row__summary {
+  min-width: 0;
+  font-size: var(--text-body-lg);
+  line-height: 20px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.history-row--refusal .history-row__summary,
+.history-row--request .history-row__summary,
+.history-row--quote .history-row__summary {
+  color: var(--ink-2);
+}
+
+.history-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+  padding-left: calc(104px + var(--space-3));
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.history-row__cost {
+  color: var(--ink);
+}
+
+.history-row__change {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.history-row__action {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 280px;
+}
+
+.history-row__reason {
+  font-size: var(--text-small);
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.history-differ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.history-differ__names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  font-weight: 500;
+}
