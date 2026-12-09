@@ -1,0 +1,137 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.workspace__header {
+  flex-shrink: 0;
+  padding: var(--space-5) var(--space-7) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.workspace--loading .workspace__header {
+  padding-bottom: var(--space-5);
+}
+
+.workspace__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
+}
+
+.workspace__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.workspace__name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.workspace__name {
+  font-size: var(--text-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace__scene {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.workspace__scene-name {
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace__spend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 240px;
+}
+
+.workspace__spend-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px var(--space-3);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.workspace__meter {
+  width: 100%;
+}
+
+.workspace__spend-skeleton {
+  width: 200px;
+}
+
+.workspace__tabs {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: -1px;
+}
+
+.workspace__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--ink-2);
+  border-bottom: 2px solid transparent;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.workspace__tab:hover {
+  color: var(--ink);
+}
+
+.workspace__tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.workspace__tab:focus-visible {
+  border-radius: 4px;
+}
+
+.workspace__notice {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-7) 0;
+}
+
+.workspace__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}

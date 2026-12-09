@@ -1,0 +1,48 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The section gap already spaces the label from what follows (as on Rules). */
+.settings__section > .section-label {
+  margin-bottom: 0;
+}
+
+.settings__sentence {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.settings__default-cap {
+  max-width: 280px;
+}
+
+.settings-used {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.settings-used__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.settings-used__bar .meter {
+  flex: 1;
+}
+
+.settings-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}

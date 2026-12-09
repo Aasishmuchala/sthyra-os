@@ -1,0 +1,30 @@
+.skeleton {
+  display: block;
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  animation: skeleton-breathe 1.6s var(--ease) infinite alternate;
+}
+
+.skeleton--block {
+  width: 100%;
+  border-radius: var(--radius-card);
+}
+
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton--line {
+  height: 10px;
+}
+
+@keyframes skeleton-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}

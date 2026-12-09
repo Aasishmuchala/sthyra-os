@@ -1,0 +1,95 @@
+.render {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.render__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The section gap already spaces the label from what follows (as on Rules). */
+.render__section > .section-label {
+  margin-bottom: 0;
+}
+
+.render__sentence {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.render-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.render-progress__eta {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.render-submitted {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.render-failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.render-failure p {
+  margin: 0;
+}
+
+.render-pool {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.render-pool__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.render-pool__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.render-pool__name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+}
+
+.render-pool__artist,
+.render-pool__line,
+.render-pool__note {
+  margin: 0;
+}
+
+.render-pool__artist,
+.render-pool__note {
+  color: var(--ink-2);
+}
+
+.render-pool__memory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.render-pool__memory-text {
+  font-size: var(--text-small);
+}

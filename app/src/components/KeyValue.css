@@ -1,0 +1,35 @@
+.kv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kv__row {
+  display: grid;
+  grid-template-columns: minmax(96px, 36%) 1fr;
+  gap: var(--space-3);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.kv__row:last-child {
+  border-bottom: 0;
+}
+
+.kv__label {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  line-height: 20px;
+}
+
+.kv__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+.kv--stacked .kv__row {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}

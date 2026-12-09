@@ -1,0 +1,104 @@
+/* Sections are separated by space and one line: the next section label's own hairline. */
+.hub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.hub__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The section gap already spaces the label from what follows (as on Rules). */
+.hub__section > .section-label {
+  margin-bottom: 0;
+}
+
+.hub__sentence {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.hub-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hub-name__summary {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.hub-lastrun {
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.hub-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+}
+
+.hub-detail__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.hub-detail__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hub-detail__block h3 {
+  margin: 0;
+}
+
+.hub-detail__text {
+  margin: 0;
+}
+
+.hub-commands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hub-commands__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hub-commands__name {
+  font-weight: 600;
+}
+
+.hub-runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.hub-runs th,
+.hub-runs td {
+  text-align: left;
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.hub-runs th {
+  font-weight: 600;
+  color: var(--ink-2);
+}

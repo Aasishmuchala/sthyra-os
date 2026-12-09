@@ -1,0 +1,86 @@
+/* Restyled from outside: PicturesTab.css enlarges `.tag` inside its section headings. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-tag);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--ink-2);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Compact tag for dense side panels. Put `tag-compact` on a Tag, or on a wrapper around a
+   domain tag (RoleTag, OutputLabelTag, …) that takes no className. */
+.tag.tag-compact,
+.tag-compact .tag {
+  height: 18px;
+  padding: 0 5px;
+  font-size: var(--text-label);
+}
+
+.tag__icon {
+  display: inline-flex;
+  color: currentColor;
+  opacity: 0.85;
+}
+
+.tag__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag--accent {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.tag--ok {
+  color: var(--ok);
+  border-color: var(--hairline-strong);
+}
+
+.tag--warning {
+  color: var(--warning);
+  border-color: var(--hairline-strong);
+}
+
+.tag--danger {
+  color: var(--danger);
+  border-color: var(--hairline-strong);
+}
+
+.tag--sample {
+  border-style: dashed;
+  color: var(--ink-3);
+}
+
+/* Domain tags */
+.tag[data-level='change'] {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.tag[data-output='concept'] {
+  border-style: dashed;
+}
+
+.tag[data-setting='nda'] {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.tag[data-role] {
+  border-color: var(--hairline);
+  background: var(--surface-sunken);
+}
