@@ -6,6 +6,7 @@ import { Screen, SegmentedControl } from '../../components';
 import { MaterialsView, type ItemFilters } from './MaterialsView';
 import { SourcesView } from './SourcesView';
 import { HoldingView } from './HoldingView';
+import { FoldersView } from './FoldersView';
 import { VIEW_OPTIONS, type LibraryView } from './libraryText';
 import './LibraryScreen.css';
 
@@ -77,6 +78,7 @@ export function LibraryScreen() {
       )}
       {view === 'sources' && <SourcesView sources={sources.data ?? []} />}
       {view === 'holding' && <HoldingView items={holding.data ?? []} />}
+      {view === 'folders' && <FoldersView />}
     </Screen>
   );
 }

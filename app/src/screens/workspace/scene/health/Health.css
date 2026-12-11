@@ -1,0 +1,219 @@
+/* Scene, Health: the check switch, the scene and its last run, then findings grouped, one hairline per row. */
+
+.health {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.health__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.health__standards {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.health__lead {
+  max-width: 64ch;
+  font-size: var(--text-body-lg);
+  color: var(--ink-2);
+}
+
+.health-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.health-head__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.health-head__file {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.health-head__ran {
+  font-size: var(--text-small);
+}
+
+.health-banner {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-left-width: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.health-banner--ready {
+  border-left-color: var(--ok);
+}
+
+.health-banner--not-ready {
+  border-left-color: var(--danger);
+}
+
+.health-summary {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.health-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.health-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.health-group__title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.health-group__count {
+  font-weight: 400;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+/* A finding: the weight in a narrow column, then what was found and what can be done. */
+
+.finding-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.finding__weight {
+  padding-top: 1px;
+  font-size: var(--text-small);
+}
+
+.finding__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.finding__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.finding__title {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.finding--fixed .finding__title,
+.finding--ignored .finding__title {
+  color: var(--ink-2);
+}
+
+.finding__detail {
+  max-width: 80ch;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.finding__objects {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.finding__objects .tone-muted {
+  font-family: var(--font-body);
+}
+
+.finding__note,
+.finding__link {
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.finding__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.finding__fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.finding__through {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.finding__refusal {
+  margin-top: var(--space-1);
+}
+
+.health-ignore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.health-ignore__title {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--hairline-strong);
+  color: var(--ink);
+}
+
+.health-ignore__hint {
+  font-size: var(--text-small);
+}

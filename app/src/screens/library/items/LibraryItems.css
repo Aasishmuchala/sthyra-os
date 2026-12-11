@@ -1,0 +1,216 @@
+/* A Library item: its maps or facts, what is incomplete, its Licence Note form, using it in a scene,
+   and search by one's own picture. Hairlines, no fills beyond the surface. */
+
+.item-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Maps and facts */
+
+.item-facts {
+  display: flex;
+  flex-direction: column;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.item-facts__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 36%) 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-body);
+}
+
+.item-facts__label {
+  color: var(--ink-2);
+}
+
+.item-facts__value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.item-facts__warn {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--warning);
+}
+
+.item-incomplete {
+  margin-top: var(--space-3);
+  font-size: var(--text-body);
+}
+
+.item-incomplete__none {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+}
+
+.item-incomplete__title {
+  font-weight: 500;
+  color: var(--warning);
+  font-size: var(--text-small);
+}
+
+.item-incomplete__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  color: var(--ink);
+}
+
+.item-incomplete__list li::before {
+  content: '·';
+  display: inline-block;
+  width: 12px;
+  color: var(--ink-3);
+}
+
+.item-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.item-promoted {
+  margin-top: 2px;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+/* Licence Note form */
+
+.licence-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-self: stretch;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
+}
+
+.licence-form__once {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.licence-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* Use in a scene */
+
+.use-in-scene {
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.use-in-scene__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.use-in-scene__row,
+.use-in-scene__material {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.use-in-scene__material {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.use-in-scene__selection {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.use-in-scene .btn__text {
+  overflow-wrap: anywhere;
+}
+
+/* Search by picture */
+
+.picture-search__p1 {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-body-lg);
+  color: var(--ink);
+}
+
+.picture-search__way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.own-picture {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.own-picture__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.own-picture__file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.own-picture__file:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
+.own-picture__file:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.own-picture__file-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.own-picture__line {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}

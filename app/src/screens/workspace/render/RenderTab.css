@@ -37,15 +37,32 @@
   align-items: baseline;
 }
 
-.render-failure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
+/* Settings advice and Vantage, side by side; each section label carries its own hairline. */
+.render__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7);
 }
 
-.render-failure p {
+.render-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.render-side > .section-label {
+  margin-bottom: 0;
+}
+
+.render-side__line,
+.render-side__note {
   margin: 0;
+  color: var(--ink-2);
+}
+
+.render-side .btn-wrap {
+  flex-wrap: wrap;
 }
 
 .render-pool {
@@ -92,4 +109,28 @@
 
 .render-pool__memory-text {
   font-size: var(--text-small);
+}
+
+/* Paths and links shared by the sheets. */
+
+.render-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.render-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--hairline-strong);
+}
+
+.render-link:hover {
+  text-decoration-color: var(--ink);
+}
+
+.render-nowrap {
+  white-space: nowrap;
 }

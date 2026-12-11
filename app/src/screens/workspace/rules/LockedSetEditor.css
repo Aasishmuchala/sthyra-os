@@ -1,0 +1,230 @@
+/* The Locked Set editor: the layers above the object table, so the table has the sheet's full width. */
+
+.ls-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.ls-editor__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.ls-editor__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ls-editor__count {
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.ls-editor__count .tone-muted {
+  font-family: var(--font-body);
+  font-size: var(--text-body-lg);
+  font-weight: 400;
+}
+
+.ls-editor__line {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.ls-check__last,
+.ls-check__result {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.ls-check__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.ls-check__differing {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+
+.ls-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.ls-editor__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.ls-layers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ls-layers__title {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ls-layers__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: var(--space-5);
+  border-top: 1px solid var(--hairline);
+}
+
+.ls-layer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ls-layer__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.ls-layer__name:hover {
+  background: var(--surface-sunken);
+}
+
+.ls-layer.is-current .ls-layer__name {
+  background: var(--accent-wash);
+}
+
+.ls-layer__name .ls-mono {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-layer__counts {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.ls-layer__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding-right: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.ls-objects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ls-objects__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ls-objects__search {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.ls-objects__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+}
+
+.ls-objects__hint,
+.ls-objects__ticked {
+  align-self: center;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.ls-objects__selection {
+  margin-left: auto;
+}
+
+.ls-cell {
+  white-space: nowrap;
+}
+
+.ls-cell--material {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.ls-name {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ls-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ls-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.ls-pager__showing {
+  margin-right: auto;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.ls-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

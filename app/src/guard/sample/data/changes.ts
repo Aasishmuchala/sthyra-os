@@ -1,7 +1,7 @@
 // Seeded Changes and their Change Records.
 
 import type { Change, ChangeItem, ChangeRecord } from '../../types';
-import { FREE_SCRIPT_NOT_REVERSIBLE } from '../rules';
+import { FREE_SCRIPT_NOT_REVERSIBLE, SET_ASIDE_LAYER } from '../rules';
 import { media, type Clock } from './clock';
 import { MEERA, DEV } from './seats';
 
@@ -17,6 +17,21 @@ function item(objectId: string, objectName: string, property: string, before: st
 }
 
 const ELIGIBLE = { eligible: true, reason: null };
+
+/** The fields a Change has when it is not a Free Script and was not reversed. */
+const PLAIN = { script: null, strictest: false, recoveryPointId: null, afterCheck: null, reversedVia: null } as const;
+
+/** The Free Script of chg-0128, as Meera read it before approving. */
+export const RENAME_BY_LAYER_SCRIPT = [
+  '-- Rename every object on the nine ARCH and SITE layers to <Layer>_<n>',
+  'for layerIndex = 0 to LayerManager.count - 1 do (',
+  '  local layer = LayerManager.getLayer layerIndex',
+  '  if matchPattern layer.name pattern:"ARCH_*" or matchPattern layer.name pattern:"SITE_*" then (',
+  '    layer.nodes &found',
+  '    for i = 1 to found.count do found[i].name = layer.name + "_" + (formattedPrint i format:"03d")',
+  '  )',
+  ')',
+].join('\n');
 
 export function seedChanges(c: Clock): Change[] {
   return [
@@ -50,6 +65,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 35,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
     },
     {
       id: 'chg-0144',
@@ -77,6 +93,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
     },
     {
       id: 'chg-0141',
@@ -104,6 +121,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
     },
     {
       id: 'chg-0139',
@@ -133,6 +151,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
     },
     {
       id: 'chg-0135',
@@ -160,6 +179,8 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
+      reversedVia: 'change-record',
     },
     {
       id: 'chg-0132',
@@ -187,6 +208,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: { eligible: false, reason: '1 of these objects are in the Locked Set.' },
+      ...PLAIN,
     },
     {
       id: 'chg-0128',
@@ -214,6 +236,99 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: FREE_SCRIPT_NOT_REVERSIBLE,
       costCents: 0,
       standingApproval: { eligible: false, reason: 'A Free Script is approved one at a time.' },
+      script: {
+        language: 'maxscript',
+        code: RENAME_BY_LAYER_SCRIPT,
+        lineCount: RENAME_BY_LAYER_SCRIPT.split('\n').length,
+        statedPurpose: 'Rename 212 objects on nine layers so each name starts with its layer.',
+      },
+      strictest: true,
+      recoveryPointId: 'rp-0071',
+      afterCheck: {
+        ranAt: c.d(5),
+        objectsBefore: 4812,
+        objectsAfter: 4812,
+        materialAssignmentsChanged: 0,
+        lockedSet: 'unchanged',
+        differing: [],
+        declared: 'not-declared',
+        outsideDeclared: [],
+        action: 'none',
+      },
+      reversedVia: null,
+    },
+    {
+      id: 'chg-0122',
+      projectId: 'veranza',
+      sceneFileName: VZ_SCENE,
+      kind: 'reshape',
+      requestKind: 'extension-command',
+      action: 'maxslim.slim-scene',
+      title: 'Slim the scene with MaxSlim',
+      requestedBy: DEV,
+      role: 'technical',
+      group: { name: 'Whole scene', objectIds: [] },
+      items: [],
+      beforeMedia: null,
+      afterMedia: null,
+      state: 'reversed',
+      applyProgress: null,
+      approvalVia: 'person',
+      decidedBy: DEV,
+      createdAt: c.d(6),
+      decidedAt: c.d(6),
+      verdictAt: c.d(6),
+      recordId: null,
+      reversible: false,
+      notReversibleReason: 'The after-check undid this step: MaxSlim changed more than it declared.',
+      costCents: 0,
+      standingApproval: ELIGIBLE,
+      script: null,
+      strictest: false,
+      recoveryPointId: null,
+      afterCheck: {
+        ranAt: c.d(6),
+        objectsBefore: 4812,
+        objectsAfter: 4812,
+        materialAssignmentsChanged: 0,
+        lockedSet: 'unchanged',
+        differing: [],
+        declared: 'changed-more-than-declared',
+        outsideDeclared: ['Canopy_Fascia_02', 'Balcony_Railing_L07'],
+        action: 'undone',
+      },
+      reversedVia: 'after-check',
+    },
+    {
+      id: 'chg-0130',
+      projectId: 'veranza',
+      sceneFileName: VZ_SCENE,
+      kind: 'set-aside',
+      requestKind: 'typed-action',
+      action: 'object.set-aside',
+      title: 'Set 2 objects aside',
+      requestedBy: MEERA,
+      role: 'technical',
+      group: { name: 'Site hoarding', objectIds: ['obj-vz-5131', 'obj-vz-5132'] },
+      items: [
+        item('obj-vz-5131', 'Site_Hoarding_North', 'Layer', 'SITE_Temporary', SET_ASIDE_LAYER),
+        item('obj-vz-5132', 'Site_Hoarding_East', 'Layer', 'SITE_Temporary', SET_ASIDE_LAYER),
+      ],
+      beforeMedia: null,
+      afterMedia: null,
+      state: 'kept',
+      applyProgress: null,
+      approvalVia: 'person',
+      decidedBy: MEERA,
+      createdAt: c.d(4.5),
+      decidedAt: c.d(4.5),
+      verdictAt: c.d(4.5),
+      recordId: 'cr-0130',
+      reversible: true,
+      notReversibleReason: null,
+      costCents: 0,
+      standingApproval: { eligible: false, reason: 'Removing objects is approved one at a time.' },
+      ...PLAIN,
     },
     {
       id: 'chg-0061',
@@ -244,6 +359,7 @@ export function seedChanges(c: Clock): Change[] {
       notReversibleReason: null,
       costCents: 0,
       standingApproval: ELIGIBLE,
+      ...PLAIN,
     },
   ];
 }

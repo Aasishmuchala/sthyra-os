@@ -3,12 +3,13 @@
 import type { HoldingCheck, HoldingItem, LibraryItem, Source, SourceClass } from '../../guard/types';
 import { holdingCheckStateLabels, holdingStateLabels } from '../../guard/labels';
 
-export type LibraryView = 'items' | 'sources' | 'holding';
+export type LibraryView = 'items' | 'sources' | 'holding' | 'folders';
 
 export const VIEW_OPTIONS: { value: LibraryView; label: string }[] = [
   { value: 'items', label: 'Materials and assets' },
   { value: 'sources', label: 'Sources' },
   { value: 'holding', label: 'Holding Folder' },
+  { value: 'folders', label: 'Folders' },
 ];
 
 export const SOURCE_CLASS_SENTENCES: Record<SourceClass, string> = {

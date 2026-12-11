@@ -11,7 +11,7 @@ import { Button, Notice, ProgressBar, Select, Sheet, Skeleton, TextField, useToa
 const SETTINGS: ProjectSetting[] = ['cloud-allowed', 'nda'];
 
 /** Cloud Allowed or NDA, each with its one plain sentence. */
-function SettingChoice({ value, onChange }: { value: ProjectSetting; onChange: (value: ProjectSetting) => void }) {
+export function SettingChoice({ value, onChange }: { value: ProjectSetting; onChange: (value: ProjectSetting) => void }) {
   const name = useId();
   const labelId = useId();
   return (
@@ -44,12 +44,12 @@ function SettingChoice({ value, onChange }: { value: ProjectSetting; onChange: (
   );
 }
 
-function centsToDollars(cents: number): string {
+export function centsToDollars(cents: number): string {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
 }
 
 /** "100" or "100.50" → cents; null when it is not a positive amount. */
-function dollarsToCents(text: string): number | null {
+export function dollarsToCents(text: string): number | null {
   const clean = text.replace(/[$,\s]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
   const cents = Math.round(Number(clean) * 100);
@@ -264,7 +264,7 @@ export function BringInSheet({ open, onClose }: { open: boolean; onClose: () => 
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={runScan} pending={step === 'scanning'} disabled={!folder}>
+        <Button variant="primary" onClick={runScan} pending={step === 'scanning'} disabledReason={folder ? null : 'Choose a folder first.'}>
           Scan
         </Button>
       </>

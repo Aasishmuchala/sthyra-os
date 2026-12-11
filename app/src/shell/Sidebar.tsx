@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router';
-import { Blocks, FolderKanban, LibraryBig, Settings, type LucideIcon } from 'lucide-react';
+import { Blocks, FolderKanban, LibraryBig, Settings, Workflow, type LucideIcon } from 'lucide-react';
 import { useGuardQuery } from '../guard/react';
 import './Sidebar.css';
 
 const ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/library', label: 'Library', icon: LibraryBig },
+  { to: '/workflows', label: 'Workflows', icon: Workflow },
   { to: '/hub', label: 'Hub', icon: Blocks },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

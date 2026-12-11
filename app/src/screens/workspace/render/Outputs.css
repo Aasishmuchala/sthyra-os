@@ -1,0 +1,137 @@
+/* Outputs by camera: hairline rows, each with its versions as a strip of small pictures. */
+
+/* The section label above is the top line; two columns of cameras when there is room. */
+.render-outputs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+  column-gap: var(--space-7);
+}
+
+.render-outputs__row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.render-outputs__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.render-outputs__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.render-outputs__open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.render-outputs__count {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.render-strip {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  overflow-x: auto;
+}
+
+.render-strip__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 96px;
+  width: 96px;
+}
+
+.render-strip__picture {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-tag);
+}
+
+.render-strip__label {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  text-align: left;
+}
+
+/* The camera sheet */
+
+.render-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.render-compare__strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.render-compare__version {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 0 0 128px;
+  width: 128px;
+  padding: var(--space-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.render-compare__version.is-chosen {
+  border-color: var(--ink);
+}
+
+.render-compare__version-text {
+  font-size: var(--text-small);
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.render-compare__caption {
+  margin: 0;
+}
+
+.render-compare__single {
+  border-radius: var(--radius-control);
+}
+
+.render-compare__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}

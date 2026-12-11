@@ -1,0 +1,161 @@
+/* The strictest case in the decision sheet: a Free Script's text, its facts, and the after-check. */
+
+/* ---------- the script ---------- */
+
+.script {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.script__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.script__title {
+  color: var(--ink-3);
+}
+
+.script__facts {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.script__frame {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+}
+
+.script__frame:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+.script__lines {
+  display: table;
+  min-width: 100%;
+  padding: var(--space-2) 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.script__line {
+  display: table-row;
+}
+
+.script__n {
+  display: table-cell;
+  width: 1%;
+  padding: 0 var(--space-3) 0 var(--space-3);
+  border-right: 1px solid var(--hairline);
+  color: var(--ink-3);
+  text-align: right;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.script__code {
+  display: table-cell;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  font-family: inherit;
+  color: var(--ink);
+  white-space: pre;
+}
+
+.script__purpose {
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+/* ---------- the strictest setting ---------- */
+
+.strict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.strict__lead {
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+.strict__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-5);
+  list-style: disc;
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.strict__none {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+/* ---------- Recovery Point line ---------- */
+
+.recovery-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-3);
+  font-size: var(--text-small);
+}
+
+.recovery-line__label {
+  color: var(--ink-2);
+}
+
+.recovery-line__file {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- after-check ---------- */
+
+.after-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.after-check__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+}
+
+/* A link that does what a primary button does: it leaves for the Recovery Points view. */
+.decision-link-button {
+  text-decoration: none;
+}
+
+/* The footer of every decision view wraps rather than run out of the sheet when a reason sits beside a button. */
+.decision-sheet .sheet__footer {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.recovery-line__gone {
+  color: var(--ink-2);
+}

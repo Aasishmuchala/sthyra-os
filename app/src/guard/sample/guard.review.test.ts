@@ -214,7 +214,8 @@ describe('Paid steps and NDA Projects', () => {
     for (const amountCents of amounts) {
       const paid = { connectorId: 'higgsfield', label: 'Build a material' } as { connectorId: string; label: string; amountCents: number };
       if (amountCents !== undefined) paid.amountCents = amountCents;
-      const out = await g.tools.submit(req({ role: 'material', requestKind: 'extension-command', action: 'matforge.build-from-photo', paid }));
+      // A picture's amount comes from the request; an Extension Command is always quoted at its own price (S6).
+      const out = await g.tools.submit(req({ role: 'visualisation', action: 'picture.generate', paid }));
       expect(refusalCode(out), String(amountCents)).toBe('invalid-amount');
     }
     const unpriced = await g.tools.submit(req({ role: 'visualisation', action: 'picture.generate' }));
@@ -269,7 +270,7 @@ describe('History is complete', () => {
   it('R14 declining a Quote writes one History entry naming it', async () => {
     const g = fresh();
     const out = await g.tools.submit(
-      req({ role: 'material', requestKind: 'extension-command', action: 'matforge.build-from-photo', paid: { connectorId: 'higgsfield', amountCents: 41, label: 'Build a material' } }),
+      req({ role: 'visualisation', action: 'picture.generate', paid: { connectorId: 'higgsfield', amountCents: 41, label: 'Make a picture' } }),
     );
     if (out.status !== 'quoted') throw new Error(`expected quoted, got ${out.status}`);
     const before = await g.history.list('veranza');

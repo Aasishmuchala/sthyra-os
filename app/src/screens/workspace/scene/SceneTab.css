@@ -1,0 +1,7 @@
+/* The Scene tab: a view switch above the chosen view. */
+
+.scene-tab__views {
+  display: flex;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+}

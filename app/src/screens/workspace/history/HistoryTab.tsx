@@ -3,11 +3,11 @@
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Ban, Lock, X } from 'lucide-react';
+import { Ban, History, Lock, Package, X } from 'lucide-react';
 import type { Change, HistoryEntry, HistoryKind, HistoryQuery, RoleId } from '../../../guard/types';
 import { GuardError } from '../../../guard/types';
 import { useGuard, useGuardQuery } from '../../../guard/react';
-import { historyKindLabels, roleLabels, roleOrder } from '../../../guard/labels';
+import { archivedSentence, historyKindLabels, roleLabels, roleOrder } from '../../../guard/labels';
 import { dayLabel, formatTime } from '../../../lib/format';
 import { useProject } from '../../../shell/WorkspaceLayout';
 import {
@@ -27,7 +27,7 @@ import {
 } from '../../../components';
 import './HistoryTab.css';
 
-type Show = 'all' | 'changes' | 'decisions' | 'refusals' | 'spend' | 'rules';
+type Show = 'all' | 'changes' | 'decisions' | 'refusals' | 'spend' | 'rules' | 'recovery' | 'project';
 
 const SHOW_OPTIONS: { value: Show; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -36,6 +36,8 @@ const SHOW_OPTIONS: { value: Show; label: string }[] = [
   { value: 'refusals', label: 'Refusals' },
   { value: 'spend', label: 'Spend' },
   { value: 'rules', label: 'Rules' },
+  { value: 'recovery', label: 'Recovery Points' },
+  { value: 'project', label: 'Project' },
 ];
 
 const SHOW_KINDS: Record<Show, HistoryKind[] | undefined> = {
@@ -45,6 +47,8 @@ const SHOW_KINDS: Record<Show, HistoryKind[] | undefined> = {
   refusals: ['refusal'],
   spend: ['quote', 'spend'],
   rules: ['rule', 'locked-set'],
+  recovery: ['recovery-point', 'session'],
+  project: ['project', 'delivery'],
 };
 
 function groupByDay(entries: HistoryEntry[], now: Date): { label: string; entries: HistoryEntry[] }[] {
@@ -69,12 +73,16 @@ function KindMark({ kind }: { kind: HistoryKind }) {
     );
   if (kind === 'rejection') return <Tag icon={X}>{historyKindLabels.rejection}</Tag>;
   if (kind === 'locked-set') return <Tag icon={Lock}>{historyKindLabels['locked-set']}</Tag>;
+  if (kind === 'recovery-point') return <Tag icon={History}>{historyKindLabels['recovery-point']}</Tag>;
+  if (kind === 'delivery') return <Tag icon={Package}>{historyKindLabels.delivery}</Tag>;
   return <span className="history-row__kind-text">{historyKindLabels[kind]}</span>;
 }
 
 interface RowProps {
   entry: HistoryEntry;
   projectId: string;
+  /** Set in an archived Project: Reverse is refused there, so it says why. */
+  archivedReason: string | null;
   change: Change | undefined;
   pending: boolean;
   /** Another Reverse is in flight: every other Reverse button waits. */
@@ -82,7 +90,7 @@ interface RowProps {
   onReverse: (change: Change) => void;
 }
 
-function HistoryRow({ entry, projectId, change, pending, locked, onReverse }: RowProps) {
+function HistoryRow({ entry, projectId, archivedReason, change, pending, locked, onReverse }: RowProps) {
   const canAct = entry.kind === 'kept' && change?.state === 'kept';
   return (
     <li className={`history-row history-row--${entry.kind}`} data-history-id={entry.id} data-kind={entry.kind} data-change-id={entry.changeId ?? undefined}>
@@ -113,7 +121,14 @@ function HistoryRow({ entry, projectId, change, pending, locked, onReverse }: Ro
         {canAct &&
           change &&
           (change.reversible ? (
-            <Button size="sm" variant="secondary" pending={pending} disabled={locked && !pending} onClick={() => onReverse(change)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              pending={pending}
+              disabled={locked && !pending}
+              disabledReason={archivedReason}
+              onClick={() => onReverse(change)}
+            >
               Reverse
             </Button>
           ) : change.notReversibleReason ? (
@@ -254,6 +269,7 @@ export function HistoryTab() {
                       key={entry.id}
                       entry={entry}
                       projectId={project.id}
+                      archivedReason={project.archived ? archivedSentence(project.name) : null}
                       change={entry.changeId ? changeById.get(entry.changeId) : undefined}
                       pending={pendingId !== null && pendingId === entry.changeId && differing === null}
                       locked={pendingId !== null}

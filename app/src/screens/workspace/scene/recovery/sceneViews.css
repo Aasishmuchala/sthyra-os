@@ -1,0 +1,263 @@
+/* Scene: the Versions, Recovery Points and Set Aside views, and the restore dialog. Hairlines, no fills. */
+
+.scene-views {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.scene-views__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.scene-views__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 72ch;
+}
+
+.scene-views__line {
+  font-size: var(--text-body-lg);
+  color: var(--ink);
+}
+
+.scene-views__note {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.scene-views__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.scene-views__stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scene-views__sub {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.scene-views__file {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.scene-views__count {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.scene-views__version {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.scene-views__note-cell {
+  color: var(--ink-2);
+}
+
+.scene-views__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Set Aside: one group per Change. */
+
+.set-aside-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.set-aside-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.set-aside-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.set-aside-group__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  font-size: var(--text-body);
+}
+
+.set-aside-group__name {
+  font-weight: 600;
+}
+
+/* What changed between two versions. */
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.compare__summary {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.compare__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compare__group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.compare__group-count {
+  font-weight: 400;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.compare__rows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.compare__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.compare__object {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.compare__detail {
+  grid-column: 1;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.compare__by {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* The restore dialog. */
+
+.restore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.restore__discards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.restore__discards .section-label {
+  margin-bottom: 0;
+}
+
+.restore__none {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.restore__changes {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.restore__change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.restore__change-title {
+  flex: 1;
+  min-width: 12ch;
+}
+
+.restore__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+/* "Some objects changed since", as History asks it. */
+
+.scene-views__differ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scene-views__differ-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}

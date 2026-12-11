@@ -1,0 +1,300 @@
+/* Make a picture: choices are hairline rows and cards; the chosen one takes the ink border. */
+
+.make-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.make-sheet__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.make-sheet__footer .btn-wrap {
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.make-sheet__cost-line {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.make-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.make-group__legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+}
+
+.make-group--options {
+  gap: 0;
+}
+
+/* The radio itself is hidden; the card or row is the control and shows focus. */
+.make-choice__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Sources */
+
+.make-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.make-sources + .make-sources {
+  margin-top: var(--space-3);
+}
+
+.make-sources__heading {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.make-sources__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.make-source {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.make-source:hover {
+  border-color: var(--hairline-strong);
+}
+
+.make-source.is-selected {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.make-source:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.make-source__picture {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.make-source__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  min-width: 0;
+}
+
+.make-source__title {
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+
+.make-source__file {
+  max-width: 100%;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.make-source__grab {
+  margin-top: var(--space-1);
+}
+
+/* Option rows: Finish or Concept, and the service */
+
+.make-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.make-option:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+label.make-option,
+.make-option__main {
+  cursor: pointer;
+}
+
+.make-option__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+label.make-option {
+  justify-content: flex-start;
+}
+
+.make-option.is-disabled label,
+label.make-option.is-disabled,
+.make-option.is-disabled .make-option__main {
+  cursor: not-allowed;
+}
+
+.make-option__mark {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.make-option.is-selected .make-option__mark {
+  border-color: var(--ink);
+}
+
+.make-option.is-selected .make-option__mark::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.make-option.is-disabled .make-option__mark {
+  background: var(--surface-sunken);
+}
+
+.make-option:focus-within .make-option__mark {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.make-option__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.make-option__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.make-option__sentence {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.make-option.is-disabled .make-option__sentence,
+.make-option.is-disabled .tag {
+  color: var(--ink-3);
+}
+
+.make-option__reason {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.make-option__link {
+  font-size: var(--text-small);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--hairline-strong);
+  padding-left: 28px;
+}
+
+.make-option__link:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* The Quote */
+
+.make-quote-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.make-quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.make-quote__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.make-quote__what {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.make-quote__label {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.make-quote__via {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.make-quote__amount {
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-weight: 600;
+}

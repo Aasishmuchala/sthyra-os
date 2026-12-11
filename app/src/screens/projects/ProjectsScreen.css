@@ -349,3 +349,44 @@
 .bring-in__unknown {
   font-size: var(--text-small);
 }
+
+/* Active and Archived */
+
+.project-filter {
+  display: flex;
+  margin-bottom: var(--space-5);
+}
+
+.project-card__offline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warning);
+}
+
+.project-card--archived .project-card__picture {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.project-card--archived .project-card__name {
+  color: var(--ink-2);
+}
+
+.project-card__name-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-card__name-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.project-card--archived .project-card__foot {
+  align-items: center;
+}
+
+.project-card__archived-line {
+  color: var(--ink-2);
+}

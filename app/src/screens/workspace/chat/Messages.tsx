@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import {
   ArrowRight,
   Check,
+  CircleAlert,
   CircleDashed,
   CircleDot,
   CircleSlash,
@@ -15,7 +16,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import type { Change, ChatBlock, ChatMessage, Conversation, PlanStep, Project, Quote } from '../../../guard/types';
+import type { Change, ChatBlock, ChatMessage, Conversation, PlanStep, Project, Quote, RoleId } from '../../../guard/types';
 import { useGuardAction } from '../../../guard/react';
 import { changeActionLabels, outputLabels, requestKindLabels } from '../../../guard/labels';
 import { percentOfCap } from '../../../guard/money';
@@ -33,6 +34,8 @@ import {
   Tag,
   When,
 } from '../../../components';
+import { ProposalCard } from './proposals/ProposalCard';
+import { SaveAsWorkflow, WorkflowRunCard } from './requests/WorkflowParts';
 import './Messages.css';
 
 const MAX_ITEMS = 4;
@@ -84,7 +87,55 @@ function PlanCard({ conversation, planId }: { conversation: Conversation; planId
           );
         })}
       </ol>
-      <p className="chat-card__foot">Two decisions are yours: permission to try, and Keep or Reverse on the result.</p>
+      <div className="chat-card__foot plan-card__foot">
+        <span>Two decisions are yours: permission to try, and Keep or Reverse on the result.</span>
+        <SaveAsWorkflow planId={plan.id} suggestedName={plan.summary} />
+      </div>
+    </div>
+  );
+}
+
+/** N8-r1. */
+const REVIEW_SENTENCE = 'Advice only. It never blocks a render and never changes the scene.';
+
+function ReviewCard({
+  title,
+  role,
+  verdict,
+  rows,
+}: {
+  title: string;
+  role: RoleId;
+  verdict: 'passes' | 'worth-a-look';
+  rows: { label: string; value: string }[];
+}) {
+  return (
+    <div className="review-card" data-block="review" data-verdict={verdict}>
+      <div className="review-card__head">
+        <span className="chat-card__kicker label">Review</span>
+        <span className="review-card__title">{title}</span>
+        <RoleTag role={role} />
+        {verdict === 'passes' ? (
+          <Tag tone="ok" icon={Check}>
+            Passes
+          </Tag>
+        ) : (
+          <Tag tone="warning" icon={CircleAlert}>
+            Worth a look
+          </Tag>
+        )}
+      </div>
+      <table className="look-result__table">
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>
+              <th scope="row">{row.label}</th>
+              <td>{row.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="review-card__note">{REVIEW_SENTENCE}</p>
     </div>
   );
 }
@@ -94,7 +145,7 @@ function QuoteCard({ project, quote }: { project: Project; quote: Quote }) {
   const decline = useGuardAction((g, id: string) => g.decisions.declineQuote(id));
   const error = accept.error ?? decline.error;
   return (
-    <div className="chat-card quote-card" data-block="quote" data-quote-state={quote.state}>
+    <div className="chat-card quote-card" data-block="quote" data-quote-id={quote.id} data-quote-state={quote.state}>
       <div className="quote-card__top">
         <div className="quote-card__what">
           <span className="chat-card__kicker label">Quote</span>
@@ -150,19 +201,29 @@ export function ChangeCard({ change, onOpen }: { change: Change; onOpen: (id: st
         </div>
         <ChangeStateTag state={change.state} />
       </div>
-      <ul className="change-card__items">
-        {shown.map((item) => (
-          <li key={item.objectId + item.property} className="change-card__item">
-            <span className="change-card__object">{item.objectName}</span>
-            <span className="change-card__values">
-              <span className="change-card__before">{item.before}</span>
-              <ArrowRight size={12} strokeWidth={2} aria-label="becomes" />
-              <span className="change-card__after">{item.after}</span>
-            </span>
-          </li>
-        ))}
-        {more > 0 && <li className="change-card__more">and {more} more</li>}
-      </ul>
+      {shown.length > 0 ? (
+        <ul className="change-card__items">
+          {shown.map((item) => (
+            <li key={item.objectId + item.property} className="change-card__item">
+              <span className="change-card__object">{item.objectName}</span>
+              <span className="change-card__values">
+                <span className="change-card__before">{item.before}</span>
+                <ArrowRight size={12} strokeWidth={2} aria-label="becomes" />
+                <span className="change-card__after">{item.after}</span>
+              </span>
+            </li>
+          ))}
+          {more > 0 && <li className="change-card__more">and {more} more</li>}
+        </ul>
+      ) : change.script ? (
+        <p className="change-card__script">
+          {change.script.statedPurpose}{' '}
+          <span className="tone-muted">
+            {change.script.language === 'python' ? 'Python' : 'MAXScript'} · {change.script.lineCount}{' '}
+            {change.script.lineCount === 1 ? 'line' : 'lines'}
+          </span>
+        </p>
+      ) : null}
       {change.approvalVia === 'standing-approval' && (
         <p className="change-card__standing">Applied under your Standing Approval.</p>
       )}
@@ -181,11 +242,13 @@ function Block({
   project,
   conversation,
   onOpenChange,
+  onOpenProposal,
 }: {
   block: ChatBlock;
   project: Project;
   conversation: Conversation;
   onOpenChange: (id: string) => void;
+  onOpenProposal: (id: string) => void;
 }) {
   switch (block.type) {
     case 'text':
@@ -276,6 +339,14 @@ function Block({
       );
     case 'notice':
       return <Notice tone={block.tone}>{block.text}</Notice>;
+    case 'proposal': {
+      const proposal = conversation.proposals[block.proposalId];
+      return proposal ? <ProposalCard proposal={proposal} onOpen={onOpenProposal} /> : null;
+    }
+    case 'review':
+      return <ReviewCard title={block.title} role={block.role} verdict={block.verdict} rows={block.rows} />;
+    case 'workflow-run':
+      return <WorkflowRunCard runId={block.runId} />;
   }
 }
 
@@ -312,10 +383,12 @@ export function MessageList({
   project,
   conversation,
   onOpenChange,
+  onOpenProposal,
 }: {
   project: Project;
   conversation: Conversation;
   onOpenChange: (id: string) => void;
+  onOpenProposal: (id: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const columnRef = useRef<HTMLDivElement>(null);
@@ -371,7 +444,14 @@ export function MessageList({
                 <Author message={message} />
                 <div className="msg__body">
                   {message.blocks.map((block, i) => (
-                    <Block key={i} block={block} project={project} conversation={conversation} onOpenChange={onOpenChange} />
+                    <Block
+                      key={i}
+                      block={block}
+                      project={project}
+                      conversation={conversation}
+                      onOpenChange={onOpenChange}
+                      onOpenProposal={onOpenProposal}
+                    />
                   ))}
                 </div>
               </li>

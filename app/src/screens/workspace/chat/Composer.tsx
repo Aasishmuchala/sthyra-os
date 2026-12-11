@@ -1,13 +1,15 @@
-// The composer: the three suggested requests, the message box, attachments and Send.
+// The composer: the three suggested requests and "More sample requests", the message box, attachments and Send.
+// A `draft` from the address (Take to Chat) fills the box once.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUp, FileText, Paperclip, X } from 'lucide-react';
+import { ArrowUp, FileText, ListPlus, Paperclip, X } from 'lucide-react';
 import type { AttachmentInput, Project } from '../../../guard/types';
 import type { SendInput } from '../../../guard/client';
 import { useGuardAction, useGuardQuery } from '../../../guard/react';
 import { Button, IconButton, TextArea } from '../../../components';
 import { mediaUrl } from '../../../lib/media';
 import './Composer.css';
+import { archivedReason } from '../../../guard/labels';
 
 interface Chip {
   key: string;
@@ -28,12 +30,24 @@ function dropPreview(src: string | null) {
   if (src && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(src);
 }
 
-export function Composer({ project }: { project: Project }) {
+export function Composer({
+  project,
+  draft = null,
+  onDraftUsed,
+  onMoreRequests,
+}: {
+  project: Project;
+  /** Text to put in the box once, then forgotten. */
+  draft?: string | null;
+  onDraftUsed?: () => void;
+  onMoreRequests?: () => void;
+}) {
   const suggestions = useGuardQuery((g) => g.conversation.suggestions(project.id), [project.id], []);
   const send = useGuardAction((g, input: SendInput) => g.conversation.send(project.id, input));
   const [text, setText] = useState('');
   const [chips, setChips] = useState<Chip[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const keyRef = useRef(0);
   /** The chips not sent yet, for revoking their previews when the composer goes away. */
   const unsentRef = useRef<Chip[]>([]);
@@ -53,12 +67,22 @@ export function Composer({ project }: { project: Project }) {
     };
   }, [project.id]);
 
+  // A draft fills the box once, takes the focus, and is then removed from the address.
+  useEffect(() => {
+    if (draft === null) return;
+    setText(draft);
+    boxRef.current?.querySelector('textarea')?.focus();
+    onDraftUsed?.();
+  }, [draft, onDraftUsed]);
+
   const isEmpty = text.trim() === '' && chips.length === 0;
-  const sendReason = isEmpty && !send.pending ? SEND_REASON : null;
+  // An archived Project accepts no work: every way of asking says so, and the field is closed.
+  const archived = archivedReason(project);
+  const sendReason = archived ?? (isEmpty && !send.pending ? SEND_REASON : null);
   const reasonId = useId();
 
   const submit = async () => {
-    if (isEmpty || send.pending) return;
+    if (isEmpty || send.pending || archived) return;
     const attachments: AttachmentInput[] = chips.map((c) => ({
       fileName: c.fileName,
       media: c.previewSrc ? { src: c.previewSrc, alt: c.fileName } : null,
@@ -116,14 +140,27 @@ export function Composer({ project }: { project: Project }) {
               key={s.id}
               type="button"
               className="composer__suggestion"
-              disabled={send.pending}
+              disabled={send.pending || archived !== null}
+              title={archived ?? undefined}
               onClick={() => send.run({ text: s.label, suggestionId: s.id })}
             >
               {s.label}
             </button>
           ))}
+          {onMoreRequests && (
+            <button
+              type="button"
+              className="composer__suggestion composer__more"
+              disabled={send.pending || archived !== null}
+              title={archived ?? undefined}
+              onClick={onMoreRequests}
+            >
+              <ListPlus size={14} strokeWidth={2} aria-hidden />
+              More sample requests
+            </button>
+          )}
         </div>
-        <div className={['composer__box', send.pending ? 'is-pending' : ''].filter(Boolean).join(' ')}>
+        <div ref={boxRef} className={['composer__box', send.pending ? 'is-pending' : ''].filter(Boolean).join(' ')}>
           {chips.length > 0 && (
             <ul className="composer__chips" aria-label="Attached files">
               {chips.map((chip) => (
@@ -148,6 +185,7 @@ export function Composer({ project }: { project: Project }) {
             value={text}
             onChange={setText}
             onKeyDown={onKeyDown}
+            disabled={archived !== null}
             placeholder={`Ask for something in ${project.attachedScene?.fileName ?? project.name}`}
           />
           <div className="composer__bar">
@@ -160,7 +198,14 @@ export function Composer({ project }: { project: Project }) {
               aria-hidden
               onChange={(event) => onFiles(event.target.files)}
             />
-            <Button variant="ghost" size="sm" icon={Paperclip} onClick={() => fileRef.current?.click()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={Paperclip}
+              disabled={archived !== null}
+              aria-describedby={archived ? reasonId : undefined}
+              onClick={() => fileRef.current?.click()}
+            >
               Attach a picture or file
             </Button>
             {/* Send's reason takes the hint's place, so the bar never carries more text than before. The Send
@@ -177,13 +222,18 @@ export function Composer({ project }: { project: Project }) {
               size="sm"
               icon={ArrowUp}
               onClick={() => void submit()}
-              disabled={isEmpty || send.pending}
+              disabled={isEmpty || send.pending || archived !== null}
               aria-describedby={sendReason ? reasonId : undefined}
             >
               Send
             </Button>
           </div>
         </div>
+        {archived && (
+          <p className="composer__nda" data-testid="composer-archived">
+            {archived}
+          </p>
+        )}
         {project.setting === 'nda' && <p className="composer__nda">NDA Project: attached pictures are withheld from the AI.</p>}
         {send.error && <p className="composer__error tone-danger">{send.error.message}</p>}
       </div>

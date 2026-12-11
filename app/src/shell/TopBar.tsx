@@ -6,8 +6,10 @@ import './TopBar.css';
 const SECTIONS: Record<string, string> = {
   projects: 'Projects',
   library: 'Library',
+  workflows: 'Workflows',
   hub: 'Hub',
   settings: 'Settings',
+  welcome: 'Set-up',
   kit: 'Component kit',
 };
 

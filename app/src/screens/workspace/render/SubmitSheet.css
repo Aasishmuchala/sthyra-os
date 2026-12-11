@@ -1,0 +1,187 @@
+/* Render cameras: hairline rows for cameras and workstations; paths in the monospace stack. */
+
+.render-submit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.render-submit__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.render-submit__footer .btn-wrap {
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.render-submit__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.render-submit__legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.render-submit__legend {
+  padding: 0;
+  float: left;
+}
+
+/* Matches the Resolution field's label beside it. */
+.render-submit__when-label {
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  color: var(--ink-2);
+}
+
+.render-submit__count {
+  margin-left: auto;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.render-cameras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.render-cameras__row {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.render-cameras__last {
+  overflow-wrap: anywhere;
+}
+
+.render-submit__options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.render-submit__when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.render-submit__hint {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.render-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.render-plan__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.render-plan__section > .section-label {
+  margin-bottom: 0;
+}
+
+.render-plan__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.render-machines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.render-machines__row {
+  display: grid;
+  grid-template-columns: 64px 140px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.render-machines__name {
+  font-weight: 600;
+}
+
+.render-machines__why {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.render-machines__row[data-qualifies='no'] .render-machines__name {
+  color: var(--ink-2);
+}
+
+.render-paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.render-paths li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.render-paths__camera {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.render-sent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.render-sent__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-4);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}

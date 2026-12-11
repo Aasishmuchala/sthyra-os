@@ -46,3 +46,230 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Keys */
+
+.settings-key {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-key__name {
+  font-weight: 500;
+}
+
+.settings-key__used,
+.settings-role__does {
+  color: var(--ink-3);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.settings-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.settings-remove {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-remove p {
+  margin: 0;
+}
+
+.settings-remove__list {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.key-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.key-dialog__sentence {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* Roles */
+
+.settings-role {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-role__open {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-role__open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.settings-role__open:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+  border-radius: var(--radius-control);
+}
+
+.role-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.role-sheet__does,
+.role-sheet__ceiling,
+.role-sheet__instructions {
+  margin: 0;
+}
+
+.role-sheet__ceiling {
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.role-sheet__section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role-sheet__instructions {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  color: var(--ink-2);
+  line-height: var(--leading-body);
+}
+
+.role-calls {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-calls__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.role-calls__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.role-calls__action {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* Studio standards */
+
+.standards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.standards__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.standards__group-label {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.standards__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hairline);
+}
+
+.standards__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.standards__row .switch {
+  min-width: 0;
+}
+
+.standards-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* Lines the button up with the controls under their labels. */
+.standards-add__button,
+.seat-rename__button {
+  margin-top: calc(var(--text-small) * 1.5 + var(--space-2));
+}
+
+/* Seats */
+
+.seat-rename {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.seat-rename__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* About */
+
+.settings-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.settings-about__setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}

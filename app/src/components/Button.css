@@ -93,6 +93,11 @@
   opacity: 0.42;
 }
 
+/* On the dark ground the same fade leaves a disabled label too faint to read; its reason sits beside it. */
+[data-theme='dark'] .btn:disabled {
+  opacity: 0.6;
+}
+
 .btn.is-pending:disabled {
   opacity: 0.72;
   cursor: progress;

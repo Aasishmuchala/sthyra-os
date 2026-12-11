@@ -258,3 +258,88 @@
 .object-list__icon.tone-warning {
   color: var(--warning);
 }
+
+/* The way into the Locked Set editor. */
+
+.locked-set__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-small);
+}
+
+/* The session briefing: below both columns, closed until asked for. */
+
+.rules__briefing {
+  grid-column: 1 / -1;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+
+.briefing__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+
+.briefing__written {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.briefing__columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.briefing__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.briefing__group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.briefing__count {
+  font-weight: 400;
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.briefing__none {
+  font-size: var(--text-small);
+}
+
+.briefing__rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: decimal;
+  font-size: var(--text-body);
+}
+
+.briefing__changes {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.briefing__changes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-body);
+}

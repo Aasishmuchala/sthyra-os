@@ -130,7 +130,7 @@ export function seedExtensions(c: Clock): Extension[] {
       commands: [
         cmd('scenario-board', 'look', 'Show lighting scenarios for a camera side by side.'),
         cmd('seed-dome', 'add', 'Add a dome light seeded from a reference sky.'),
-        cmd('match-camera', 'change', 'Change the lights so a camera matches a reference.', { changeKind: 'transform' }),
+        cmd('match-camera', 'change', 'Change the lights so a camera matches a reference.', { changeKind: 'set-property' }),
       ],
       recentRuns: [
         run('run-0895', c.d(2), 'scenario-board', 'Alder Court', 'succeeded', 75),
@@ -169,7 +169,7 @@ export function seedConnectors(): Connector[] {
     { id: 'poliigon', name: 'Poliigon', sourceClass: 'by-hand', state: 'waiting-written-answer', stateText: 'Waiting for a written answer', dataSentOut: handDownload, sendsPictures: false, availableOnNda: false, canSignIn: false, spendCents: 0 },
     { id: 'cosmos', name: 'Chaos Cosmos', sourceClass: 'by-hand', state: 'waiting-written-answer', stateText: 'Waiting for a written answer', dataSentOut: handDownload, sendsPictures: false, availableOnNda: false, canSignIn: false, spendCents: 0 },
     { id: 'higgsfield', name: 'Higgsfield', sourceClass: null, state: 'signed-in', stateText: 'Signed in', dataSentOut: picturesOut, sendsPictures: true, availableOnNda: false, canSignIn: true, spendCents: 2635 + 6075 },
-    { id: 'runway', name: 'Runway', sourceClass: null, state: 'signed-out', stateText: 'Fallback. Not signed in', dataSentOut: picturesOut, sendsPictures: true, availableOnNda: false, canSignIn: true, spendCents: 0 },
+    { id: 'runway', name: 'Runway', sourceClass: null, state: 'signed-out', stateText: 'Not signed in', dataSentOut: picturesOut, sendsPictures: true, availableOnNda: false, canSignIn: true, spendCents: 0 },
     { id: 'desk', name: 'Sthyra Desk', sourceClass: null, state: 'signed-in', stateText: 'Signed in', dataSentOut: 'Reads clients, tasks and deadlines. Sends nothing about scenes', sendsPictures: false, availableOnNda: true, canSignIn: true, spendCents: 0 },
     { id: 'render-manager', name: 'Render manager', sourceClass: null, state: 'not-connected', stateText: 'Not connected', dataSentOut: 'Nothing yet', sendsPictures: false, availableOnNda: true, canSignIn: false, spendCents: 0 },
   ];

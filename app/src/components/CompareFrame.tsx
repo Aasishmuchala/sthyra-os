@@ -1,20 +1,24 @@
 // One frame with the before and after pictures stacked and clipped at a draggable divider.
 // The divider is a slider: pointer drag (with pointer capture), Left and Right in steps of 5, Home and End.
+// Each side is named by `labels` (Before and After by default); `subject` says what an empty side would show.
 
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ChevronsLeftRight, ImageOff } from 'lucide-react';
-import type { MediaRef } from '../../../guard/types';
-import { Picture } from '../../../components';
+import type { MediaRef } from '../guard/types';
+import { Picture } from './Picture';
 import './CompareFrame.css';
 
 const STEP = 5;
+
+/** The default side names read in lower case inside a sentence; any other name is kept as given. */
+const inSentence = (name: string) => (name === 'Before' || name === 'After' ? name.toLowerCase() : name);
 
 function clamp(n: number) {
   return Math.min(100, Math.max(0, Math.round(n)));
 }
 
-function Layer({ media, side }: { media: MediaRef | null; side: 'before' | 'after' }) {
-  const label = side === 'before' ? 'Before · region render' : 'After · region render';
+function Layer({ media, side, name, subject }: { media: MediaRef | null; side: 'before' | 'after'; name: string; subject: string | null }) {
+  const label = subject ? `${name} · ${subject}` : name;
   if (media) return <Picture media={media} ratio="auto" placeholderLabel={label} className="compare__picture" />;
   return (
     <div className={`compare__placeholder compare__placeholder--${side}`} data-picture-state="placeholder">
@@ -25,7 +29,19 @@ function Layer({ media, side }: { media: MediaRef | null; side: 'before' | 'afte
   );
 }
 
-export function CompareFrame({ before, after }: { before: MediaRef | null; after: MediaRef | null }) {
+export function CompareFrame({
+  before,
+  after,
+  labels = ['Before', 'After'],
+  subject = 'region render',
+}: {
+  before: MediaRef | null;
+  after: MediaRef | null;
+  /** The names of the left and right sides. */
+  labels?: [string, string];
+  /** What each side is, for an empty side's placeholder; null for none. */
+  subject?: string | null;
+}) {
   const [value, setValue] = useState(50);
   const [dragging, setDragging] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -81,16 +97,16 @@ export function CompareFrame({ before, after }: { before: MediaRef | null; after
         onPointerCancel={endDrag}
       >
         <div className="compare__layer compare__layer--before">
-          <Layer media={before} side="before" />
+          <Layer media={before} side="before" name={labels[0]} subject={subject} />
         </div>
         <div className="compare__layer compare__layer--after" style={{ clipPath: `inset(0 0 0 ${value}%)` }}>
-          <Layer media={after} side="after" />
+          <Layer media={after} side="after" name={labels[1]} subject={subject} />
         </div>
         <span className="compare__tag compare__tag--before" style={{ opacity: value < 12 ? 0 : 1 }}>
-          Before
+          {labels[0]}
         </span>
         <span className="compare__tag compare__tag--after" style={{ opacity: value > 88 ? 0 : 1 }}>
-          After
+          {labels[1]}
         </span>
         <div className="compare__divider" style={{ left: `${value}%` }}>
           <span className="compare__line" aria-hidden />
@@ -99,11 +115,11 @@ export function CompareFrame({ before, after }: { before: MediaRef | null; after
             className="compare__handle"
             role="slider"
             tabIndex={0}
-            aria-label="Before and after divider"
+            aria-label={`${labels[0]} and ${inSentence(labels[1])} divider`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={value}
-            aria-valuetext={`${value}% before, ${100 - value}% after`}
+            aria-valuetext={`${value}% ${inSentence(labels[0])}, ${100 - value}% ${inSentence(labels[1])}`}
             aria-orientation="horizontal"
             onKeyDown={onKeyDown}
           >

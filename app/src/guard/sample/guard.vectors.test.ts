@@ -332,8 +332,9 @@ describe('Spend', () => {
 
   it('P1 a paid step is quoted and charged only when accepted', async () => {
     // 37 cents: no seeded entry carries this amount, so the seed alone cannot pass this vector.
+    // A picture's amount comes from the request; an Extension Command is always quoted at its own price (S6).
     const g = fresh();
-    const out = await g.tools.submit(paid('veranza', 37));
+    const out = await g.tools.submit(picture('veranza', 37));
     expect(out).toMatchObject({ status: 'quoted', warning: false });
     expect((await g.projects.get('veranza')).spendCents).toBe(3840);
     if (out.status !== 'quoted') return;
@@ -346,12 +347,23 @@ describe('Spend', () => {
     expect(after[0]).toMatchObject({ kind: 'spend', costCents: 37 });
   });
 
+  // Alder's 3ds Max is busy rendering, so a scene step there is refused before it is quoted (rule MX).
+  // A picture is made without the scene, so P2 and P4 quote one.
+  const picture = (projectId: string, amountCents: number) =>
+    req({
+      projectId,
+      role: 'visualisation',
+      requestKind: 'typed-action',
+      action: 'picture.generate',
+      paid: { connectorId: 'higgsfield', amountCents, label: 'Make a picture' },
+    });
+
   it('P2 near the cap: warning, exactly at the cap, and one cent over', async () => {
     const g = fresh();
-    expect(await g.tools.submit(paid('alder', 60))).toMatchObject({ status: 'quoted', warning: true });
-    expect((await g.tools.submit(paid('alder', 1785))).status).toBe('quoted');
+    expect(await g.tools.submit(picture('alder', 60))).toMatchObject({ status: 'quoted', warning: true });
+    expect((await g.tools.submit(picture('alder', 1785))).status).toBe('quoted');
     const quotesBefore = Object.keys((await g.conversation.get('alder')).quotes).length;
-    const over = await g.tools.submit(paid('alder', 1786));
+    const over = await g.tools.submit(picture('alder', 1786));
     expect(over.status).toBe('refused');
     if (over.status === 'refused') expect(over.refusal.code).toBe('cap-exceeded');
     expect(Object.keys((await g.conversation.get('alder')).quotes).length).toBe(quotesBefore);
@@ -359,13 +371,13 @@ describe('Spend', () => {
 
   it('P3 the warning starts at exactly 80% of the cap', async () => {
     const g = fresh();
-    expect(await g.tools.submit(paid('veranza', 4160))).toMatchObject({ warning: true });
-    expect(await g.tools.submit(paid('veranza', 4159))).toMatchObject({ warning: false });
+    expect(await g.tools.submit(picture('veranza', 4160))).toMatchObject({ warning: true });
+    expect(await g.tools.submit(picture('veranza', 4159))).toMatchObject({ warning: false });
   });
 
   it('P4 the cap is checked again on accept', async () => {
     const g = fresh();
-    const out = await g.tools.submit(paid('alder', 60));
+    const out = await g.tools.submit(picture('alder', 60));
     if (out.status !== 'quoted') throw new Error('expected quoted');
     await g.settings.setProjectCap('alder', 8250);
     expect((await rejection(g.decisions.acceptQuote(out.quoteId))).code).toBe('cap-exceeded');
@@ -579,7 +591,7 @@ describe('Other', () => {
     expect(library.find((i) => i.name === 'Travertine, honed')?.media?.src).toBe('sample-media/ref-travertine.jpg');
     expect((await g.library.sources()).map((s) => s.id)).toEqual(['polyhaven', 'ambientcg', 'sketchfab', 'poliigon', 'cosmos']);
     const holding = await g.library.holding();
-    expect(holding).toHaveLength(5);
+    expect(holding).toHaveLength(7);
     expect(new Set(holding.map((h) => h.state))).toEqual(new Set(['passed', 'failed', 'checking']));
     const maxPlugins = await g.hub.maxPlugins();
     expect(maxPlugins).toHaveLength(7);

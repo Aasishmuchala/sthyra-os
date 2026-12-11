@@ -1,13 +1,14 @@
 // Projects: the studio's wall of work. Each card is one link into the Project's Chat; the render dominates.
+// Archived Projects sit under "Archived", muted, each with "Bring back".
 
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
-import { FileBox, FolderInput, FolderOpen, Plus } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { Archive, FileBox, FolderInput, FolderOpen, HardDrive, Plus } from 'lucide-react';
 import type { Project } from '../../guard/types';
-import { useGuardQuery } from '../../guard/react';
+import { useGuardAction, useGuardQuery } from '../../guard/react';
 import { spendStatus } from '../../guard/money';
 import { formatUsd } from '../../lib/format';
-import { Button, Card, EmptyState, Picture, Screen, SettingTag, When } from '../../components';
+import { Button, Card, EmptyState, Picture, Screen, SegmentedControl, SettingTag, Tag, When, useToast } from '../../components';
 import { BringInSheet, NewProjectSheet } from './ProjectSheets';
 import './ProjectsScreen.css';
 
@@ -29,6 +30,12 @@ function ProjectCard({ project }: { project: Project }) {
               <SettingTag setting={project.setting} />
             </div>
             <div className="project-card__meta" id={metaId}>
+              {project.folderState === 'offline' && (
+                <p className="project-card__offline">
+                  <HardDrive size={13} strokeWidth={1.75} aria-hidden />
+                  A linked folder's drive is offline
+                </p>
+              )}
               <p className="project-card__scene">
                 <FileBox size={13} strokeWidth={1.75} aria-hidden />
                 <span className="sr-only">Attached Scene: </span>
@@ -58,10 +65,74 @@ function ProjectCard({ project }: { project: Project }) {
   );
 }
 
+/** An archived Project: muted, tagged, still openable, with "Bring back". */
+function ArchivedCard({ project }: { project: Project }) {
+  const toast = useToast();
+  const nameId = useId();
+  const restore = useGuardAction((g) => g.projects.restoreFromArchive(project.id));
+  return (
+    <li className="project-grid__item" data-project-id={project.id} data-archived>
+      <Card padding="none" className="project-card__card project-card--archived">
+        <Picture media={project.cover} ratio="16/9" placeholderLabel="No render yet" className="project-card__picture" />
+        <div className="project-card__body">
+          <div className="project-card__title-row">
+            <h2 className="project-card__name" id={nameId}>
+              <Link to={`/projects/${project.id}/chat`} className="project-card__name-link">
+                {project.name}
+              </Link>
+            </h2>
+            <Tag tone="warning" icon={Archive}>
+              Archived
+            </Tag>
+          </div>
+          <div className="project-card__meta">
+            <p className="project-card__archived-line">
+              Archived {project.archivedAt ? <When iso={project.archivedAt} /> : null}. Nothing can be asked of it until it is brought back.
+            </p>
+            <div className="project-card__foot">
+              <span className="project-card__setting">
+                <SettingTag setting={project.setting} />
+              </span>
+              <Button
+                size="sm"
+                pending={restore.pending}
+                onClick={async () => {
+                  const back = await restore.run();
+                  if (back) toast.show(`${back.name} is back under Active.`, 'ok');
+                  else toast.show(`${project.name} could not be brought back.`, 'danger');
+                }}
+              >
+                Bring back
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </li>
+  );
+}
+
+type Show = 'active' | 'archived';
+
 export function ProjectsScreen() {
   const projects = useGuardQuery((g) => g.projects.list(), [], ['projects']);
   const [sheet, setSheet] = useState<'new' | 'bring-in' | null>(null);
-  const list = projects.data ?? [];
+  const [params, setParams] = useSearchParams();
+  const show: Show = params.get('show') === 'archived' ? 'archived' : 'active';
+  const all = projects.data ?? [];
+  const list = all.filter((p) => (show === 'archived' ? p.archived : !p.archived));
+  const archivedCount = all.filter((p) => p.archived).length;
+
+  const setShow = (value: Show) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === 'archived') next.set('show', 'archived');
+        else next.delete('show');
+        return next;
+      },
+      { replace: true },
+    );
 
   return (
     <Screen
@@ -80,17 +151,37 @@ export function ProjectsScreen() {
         </>
       }
     >
-      {list.length === 0 ? (
-        <EmptyState
-          icon={FolderOpen}
-          title="No Projects yet"
-          text="Start a new Project, or bring in a folder the studio already works from."
+      <div className="project-filter">
+        <SegmentedControl<Show>
+          label="Show"
+          size="sm"
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'archived', label: archivedCount > 0 ? `Archived (${archivedCount})` : 'Archived' },
+          ]}
+          value={show}
+          onChange={setShow}
         />
+      </div>
+      {list.length === 0 ? (
+        show === 'archived' ? (
+          <EmptyState
+            icon={Archive}
+            title="No archived Projects"
+            text="A Project archived from its Delivery tab appears here, and can be brought back at any time."
+          />
+        ) : (
+          <EmptyState
+            icon={FolderOpen}
+            title="No Projects yet"
+            text="Start a new Project, or bring in a folder the studio already works from."
+          />
+        )
       ) : (
-        <ul className="project-grid" aria-label="Projects">
-          {list.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+        <ul className="project-grid" aria-label={show === 'archived' ? 'Archived Projects' : 'Projects'}>
+          {list.map((project) =>
+            project.archived ? <ArchivedCard key={project.id} project={project} /> : <ProjectCard key={project.id} project={project} />,
+          )}
         </ul>
       )}
       <NewProjectSheet open={sheet === 'new'} onClose={() => setSheet(null)} />

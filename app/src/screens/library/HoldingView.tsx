@@ -3,13 +3,23 @@ import { FileArchive, FolderCheck } from 'lucide-react';
 import type { HoldingItem } from '../../guard/types';
 import { useGuardAction } from '../../guard/react';
 import { formatBytes } from '../../lib/format';
-import { Button, ConfirmDialog, EmptyState, StatusDot, When, useToast } from '../../components';
-import { CHECKS_FIRST, HOLDING_LINE, checkStateDot, holdingStateDot, kindText } from './libraryText';
+import { Button, ConfirmDialog, EmptyState, StatusDot, When, useToast, useSheetParams } from '../../components';
+import { HOLDING_LINE, checkStateDot, holdingStateDot, kindText } from './libraryText';
+import { HoldingItemSheet, filingReason } from './sources/HoldingItemSheet';
+import './sources/LibrarySources.css';
 
-/** Every file from outside, waiting until its checks pass. */
+/** Every file from outside, waiting until its checks pass. A card opens its sheet (`?holding=`). */
 export function HoldingView({ items }: { items: HoldingItem[] }) {
   const toast = useToast();
-  const file = useGuardAction((g, id: string) => g.library.fileIntoLibrary(id));
+  const { params, set: update } = useSheetParams();
+  const holdingId = params.get('holding');
+  const file = useGuardAction(async (g, id: string) => {
+    try {
+      return { item: await g.library.fileIntoLibrary(id), error: null };
+    } catch (error) {
+      return { item: null, error: error instanceof Error ? error.message : 'The file could not be filed.' };
+    }
+  });
   const discard = useGuardAction(async (g, id: string) => {
     await g.library.discard(id);
     return true;
@@ -21,8 +31,8 @@ export function HoldingView({ items }: { items: HoldingItem[] }) {
     setFilingId(item.id);
     const result = await file.run(item.id);
     setFilingId(null);
-    if (result) toast.show(`${result.name} is filed into the Library, with its Licence Note.`, 'ok');
-    else toast.show(CHECKS_FIRST, 'danger');
+    if (result?.item) toast.show(`${result.item.name} is filed into the Library, with its Licence Note.`, 'ok');
+    else toast.show(result?.error ?? 'The file could not be filed.', 'danger');
   };
 
   const confirmDiscard = async () => {
@@ -47,7 +57,11 @@ export function HoldingView({ items }: { items: HoldingItem[] }) {
                 <div className="holding-card__head">
                   <FileArchive className="holding-card__icon" size={18} strokeWidth={1.5} aria-hidden />
                   <div className="holding-card__titles">
-                    <h3 className="holding-card__name">{item.fileName}</h3>
+                    <h3 className="holding-card__name">
+                      <button type="button" className="holding-card__open" onClick={() => update({ holding: item.id })}>
+                        {item.fileName}
+                      </button>
+                    </h3>
                     <p className="holding-card__meta">
                       {item.sourceName} · <When iso={item.arrivedAt} /> · <span className="num">{formatBytes(item.sizeBytes)}</span> ·{' '}
                       {kindText[item.kind]}
@@ -72,7 +86,7 @@ export function HoldingView({ items }: { items: HoldingItem[] }) {
                     variant="primary"
                     size="sm"
                     pending={filingId === item.id}
-                    disabledReason={item.state === 'passed' ? null : CHECKS_FIRST}
+                    disabledReason={filingReason(item)}
                     onClick={() => void fileItem(item)}
                   >
                     File into the Library
@@ -86,6 +100,7 @@ export function HoldingView({ items }: { items: HoldingItem[] }) {
           })}
         </ul>
       )}
+      {holdingId && <HoldingItemSheet holdingId={holdingId} onClose={() => update({ holding: null }, true)} />}
       <ConfirmDialog
         open={confirming !== null}
         title={confirming ? `Discard ${confirming.fileName}?` : 'Discard'}
