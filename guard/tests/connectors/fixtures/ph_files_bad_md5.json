@@ -1,0 +1,11 @@
+{
+ "hdri": {
+  "1k": {
+   "hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/bad_md5/bad_md5_1k.hdr",
+    "md5": "00000000000000000000000000000000",
+    "size": 9
+   }
+  }
+ }
+}

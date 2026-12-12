@@ -298,6 +298,8 @@ export interface DemoControls {
 }
 
 export interface GuardClient {
+  /** Where the answers come from. Absent on the sample Guard. */
+  readonly source?: 'sample' | 'stand-in' | 'max';
   now(): Date;
   subscribe(listener: (e: GuardEvent) => void): () => void;
 

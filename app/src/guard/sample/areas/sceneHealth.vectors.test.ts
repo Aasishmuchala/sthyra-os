@@ -1,7 +1,7 @@
 // The sceneHealth vectors (plan N5): scene checks, fixes one at a time, the files a scene depends on, drawing revisions.
 // Each test name starts with its vector id.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError, type Finding, type SceneCheck } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

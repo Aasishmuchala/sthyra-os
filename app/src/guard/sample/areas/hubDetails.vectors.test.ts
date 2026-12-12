@@ -1,6 +1,6 @@
 // Vectors for the hubDetails area (plan N5). Each test name starts with its vector id.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

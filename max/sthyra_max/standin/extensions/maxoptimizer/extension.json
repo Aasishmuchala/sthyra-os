@@ -1,0 +1,82 @@
+{
+  "id": "maxoptimizer",
+  "name": "MaxOptimizer",
+  "version": "2.0.1",
+  "summary": "Audits a scene and turns heavy repeated objects into proxies.",
+  "needs": {
+    "renderer": "V-Ray 7",
+    "maxPlugins": [
+      {
+        "name": "tyFlow",
+        "version": null
+      }
+    ]
+  },
+  "sendsOut": [],
+  "commands": [
+    {
+      "id": "audit",
+      "level": "look",
+      "description": "Audit the scene for heavy geometry and repeated objects.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "Heavy objects and groups of repeated objects, with their polygon counts.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [],
+        "properties": []
+      }
+    },
+    {
+      "id": "make-proxies",
+      "level": "change",
+      "description": "Replace repeated heavy objects with V-Ray proxies.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "A Change Record: each object and the proxy that replaced it.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [
+          "reshape"
+        ],
+        "properties": [
+          "Shape"
+        ]
+      }
+    }
+  ],
+  "python": {
+    "module": "maxoptimizer_standin",
+    "folder": "."
+  }
+}

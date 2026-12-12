@@ -1,0 +1,77 @@
+{
+ "numberOfResults": 2,
+ "foundAssets": [
+  {
+   "assetId": "Concrete034",
+   "displayName": "Concrete 034",
+   "dataType": "Material",
+   "previewImage": {
+    "128-JPG-FFFFFF": "https://cdn.ambientcg.com/p/128.jpg",
+    "256-JPG-FFFFFF": "https://ambientcg.com/p/Concrete034_256.jpg"
+   },
+   "downloadFolders": {
+    "default": {
+     "title": "Default",
+     "downloadFiletypeCategories": {
+      "zip": {
+       "title": "ZIP",
+       "downloads": [
+        {
+         "fileName": "Concrete034_2K-JPG.zip",
+         "attribute": "2K-JPG",
+         "size": 9999,
+         "downloadLink": "https://ambientcg.com/get?file=Concrete034_2K-JPG.zip",
+         "rawLink": "https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Concrete034_2K-JPG.zip",
+         "zipContent": [
+          "x_Color.jpg"
+         ]
+        },
+        {
+         "fileName": "Concrete034_1K-JPG.zip",
+         "attribute": "1K-JPG",
+         "size": 17,
+         "downloadLink": "https://ambientcg.com/get?file=Concrete034_1K-JPG.zip",
+         "rawLink": "https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Concrete034_1K-JPG.zip",
+         "zipContent": [
+          "x_Color.jpg"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "assetId": "Rock051",
+   "displayName": "Rock 051",
+   "dataType": "Material",
+   "previewImage": {
+    "128-JPG-FFFFFF": "https://cdn.ambientcg.com/p/128.jpg",
+    "256-JPG-FFFFFF": "https://ambientcg.com/p/Rock051_256.jpg"
+   },
+   "downloadFolders": {
+    "default": {
+     "title": "Default",
+     "downloadFiletypeCategories": {
+      "zip": {
+       "title": "ZIP",
+       "downloads": [
+        {
+         "fileName": "Rock051_1K-PNG.zip",
+         "attribute": "1K-PNG",
+         "size": 5000,
+         "downloadLink": "https://ambientcg.com/get?file=Rock051_1K-PNG.zip",
+         "rawLink": "https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Rock051_1K-PNG.zip",
+         "zipContent": [
+          "x_Color.jpg"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

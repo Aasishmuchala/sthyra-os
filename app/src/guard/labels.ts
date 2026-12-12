@@ -15,6 +15,7 @@ import type {
   FindingSeverity,
   FindingState,
   HistoryKind,
+  RefusalCode,
   HoldingCheck,
   HoldingItem,
   IntakeItem,
@@ -195,6 +196,11 @@ export const historyKindLabels: Record<HistoryKind, string> = {
   'recovery-point': 'Recovery Point',
   delivery: 'Delivery',
   project: 'Project',
+};
+
+/** Labels for the refusal codes that name a ceiling the Guard itself holds. */
+export const refusalCodeLabels: Partial<Record<RefusalCode, string>> = {
+  'role-ceiling': "Above this Role's ceiling",
 };
 
 export const modelLabels: Record<ModelId, string> = {

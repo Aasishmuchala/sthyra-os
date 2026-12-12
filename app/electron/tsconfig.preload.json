@@ -1,0 +1,17 @@
+{
+  // The preload script, compiled to CommonJS (preload.cjs) because a sandboxed preload cannot be an ES module.
+  // Its own output folder, so the shared files it reads types from are not written over main's ES modules.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "commonjs",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    "rootDir": "..",
+    "outDir": "../dist-electron/preload"
+  },
+  "files": ["./preload.cts"]
+}

@@ -1,0 +1,36 @@
+{
+ "numberOfResults": 1,
+ "foundAssets": [
+  {
+   "assetId": "Size",
+   "displayName": "Size",
+   "dataType": "Material",
+   "previewImage": {
+    "128-JPG-FFFFFF": "https://cdn.ambientcg.com/p/128.jpg",
+    "256-JPG-FFFFFF": "https://ambientcg.com/p/Size_256.jpg"
+   },
+   "downloadFolders": {
+    "default": {
+     "title": "Default",
+     "downloadFiletypeCategories": {
+      "zip": {
+       "title": "ZIP",
+       "downloads": [
+        {
+         "fileName": "Size_1K-JPG.zip",
+         "attribute": "1K-JPG",
+         "size": 3,
+         "downloadLink": "https://ambientcg.com/get?file=Size_1K-JPG.zip",
+         "rawLink": "https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Size_1K-JPG.zip",
+         "zipContent": [
+          "x_Color.jpg"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

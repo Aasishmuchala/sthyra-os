@@ -1,6 +1,6 @@
 // Vectors for the rules T15 changed while joining the screens (plan rule 14): each name starts with its rule's id.
 
-import { createSampleGuard } from './index';
+import { createGuardUnderTest as createSampleGuard } from '../../../test-support';
 
 const NOW = new Date('2026-12-09T10:00:00Z');
 const fresh = () => createSampleGuard({ latencyMs: 0, applyStepMs: 0, now: () => NOW });

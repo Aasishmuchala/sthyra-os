@@ -1,7 +1,7 @@
 // Vectors for the delivery area (T14): the pack, its Licence Note report, building it, and client review.
 // Correctness-critical: a Concept never reaches a client, and "source unknown" is never built over silently.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

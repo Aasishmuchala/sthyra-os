@@ -1,6 +1,6 @@
 // Vectors for the projects area (T14): the setting both ways, rename and cap, folders, duplicate, and Desk.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

@@ -1,0 +1,9 @@
+{
+ "hdri": {
+  "1k": {
+   "hdr": {
+    "url": "https://evil.example.com/a.hdr"
+   }
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "numberOfResults": 1,
+ "foundAssets": [
+  {
+   "assetId": "PottedPlant001",
+   "displayName": "Potted Plant 001",
+   "dataType": "3DModel",
+   "previewImage": {
+    "128-JPG-FFFFFF": "https://cdn.ambientcg.com/p/128.jpg",
+    "256-JPG-FFFFFF": "https://ambientcg.com/p/PottedPlant001_256.jpg"
+   },
+   "downloadFolders": {
+    "default": {
+     "title": "Default",
+     "downloadFiletypeCategories": {
+      "zip": {
+       "title": "ZIP",
+       "downloads": [
+        {
+         "fileName": "PottedPlant001_1K.zip",
+         "attribute": "1K",
+         "size": 7000,
+         "downloadLink": "https://ambientcg.com/get?file=PottedPlant001_1K.zip",
+         "rawLink": "https://acg-download.struffelproductions.com/file/ambientCG-Web/download/PottedPlant001_1K.zip",
+         "zipContent": [
+          "x_Color.jpg"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

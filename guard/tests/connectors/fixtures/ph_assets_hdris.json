@@ -1,0 +1,22 @@
+{
+ "studio_small_03": {
+  "name": "Studio Small 03",
+  "type": 0,
+  "categories": [
+   "studio"
+  ],
+  "tags": [
+   "indoor",
+   "oak"
+  ],
+  "authors": {
+   "C Maker": "All"
+  },
+  "download_count": 500,
+  "max_resolution": [
+   16384,
+   8192
+  ],
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/studio_small_03.png"
+ }
+}

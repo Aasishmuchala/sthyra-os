@@ -1,0 +1,77 @@
+{
+  "id": "maxrescue",
+  "name": "MaxRescue",
+  "version": "0.6.2",
+  "summary": "Finds where a heavy scene spends its memory and reduces it.",
+  "needs": {
+    "max": "2026",
+    "maxPlugins": []
+  },
+  "sendsOut": [],
+  "commands": [
+    {
+      "id": "memory-report",
+      "level": "look",
+      "description": "Report memory use by object, map and modifier.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "Memory by object, map and modifier.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [],
+        "properties": []
+      }
+    },
+    {
+      "id": "reduce-memory",
+      "level": "change",
+      "description": "Reduce memory without changing what renders.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "What was reduced, and what the after-check found.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [
+          "reshape"
+        ],
+        "properties": [
+          "Shape"
+        ]
+      }
+    }
+  ],
+  "python": {
+    "module": "maxrescue_standin",
+    "folder": "."
+  }
+}

@@ -1,7 +1,7 @@
 // The core rules' test vectors (plan N4): MX, RP, FS, LS, KY, HF, AR, BR, ST, FA, the contract check CT1, and X1 to X8.
 // Each test name starts with its vector id.
 
-import { createSampleGuard } from './index';
+import { createGuardUnderTest as createSampleGuard } from '../../../test-support';
 import { GuardError, type ActionRequest, type Change, type ChatBlock } from '../types';
 import { SCRIPT_COLLAPSE, SCRIPT_PIVOT, SCRIPT_RENAME } from './core/freeScript';
 

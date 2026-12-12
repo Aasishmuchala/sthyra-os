@@ -1,7 +1,7 @@
 // Vectors for the workflows area (plan N5, and the extra adversarial vectors WF8 to WF11 of T12).
 // Each test name starts with its vector id.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError, type WorkflowDraft } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

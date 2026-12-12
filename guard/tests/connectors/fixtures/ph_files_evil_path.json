@@ -1,0 +1,14 @@
+{
+ "gltf": {
+  "1k": {
+   "gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/evil_path/e.gltf",
+    "include": {
+     "../escape.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/evil_path/x.jpg"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 // Vectors for the render area (T9): the plan against the Pool, the pre-render check before a submit, new jobs in
 // folders of their own, the job sheet, outputs, settings advice and Vantage.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError, type RenderInput } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

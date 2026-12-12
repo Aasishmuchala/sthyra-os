@@ -3,12 +3,12 @@
 
 import type { SampleGuard, SampleGuardOptions } from '../client';
 import { GuardError, type ActionRequest } from '../types';
-import { Store, clone } from './store';
+import { Store, clone, type State } from './store';
 import { aiSideCopy, requestShapeProblem } from './rules';
 import { makeClock } from './data/clock';
 import { seedHistory } from './data/history';
 import { seedState } from './seed';
-import { createCore } from './kernel';
+import { createCore, type Core } from './kernel';
 import { installSubmit } from './core/submit';
 import { createDecisions } from './core/decisions';
 import { createConversation } from './core/conversation';
@@ -47,6 +47,16 @@ function failing<T extends object>(member: T): T {
 }
 
 export function createSampleGuard(options: SampleGuardOptions = {}): SampleGuard {
+  return createSampleGuardWithInternals(options).guard;
+}
+
+/** The sample Guard with its state, store and core, for the contract export. Nothing else reads them. */
+export function createSampleGuardWithInternals(options: SampleGuardOptions = {}): {
+  guard: SampleGuard;
+  state: State;
+  store: Store;
+  core: Core;
+} {
   const clock = options.now ?? (() => new Date());
   const { state } = seedState(clock(), options);
   const store = new Store(state, seedHistory(makeClock(clock())), clock);
@@ -125,5 +135,5 @@ export function createSampleGuard(options: SampleGuardOptions = {}): SampleGuard
     if (name !== 'tools' && record[name]) record[name] = failing(record[name]);
   }
   core.setGuard(guard);
-  return guard;
+  return { guard, state, store, core };
 }

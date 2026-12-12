@@ -2,7 +2,7 @@
 // check that guards a decision is made again on live state when the person decides.
 // Each test name starts with its vector id.
 
-import { createSampleGuard } from './index';
+import { createGuardUnderTest as createSampleGuard, itLocal } from '../../../test-support';
 import { GuardError, type ActionRequest, type Change, type RequestOutcome } from '../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');
@@ -207,7 +207,8 @@ describe('Paid steps and NDA Projects', () => {
     expect(Object.keys((await g.conversation.get('birchfield')).quotes)).toHaveLength(0);
   });
 
-  it('R13 an amount that is not a positive whole number of cents is refused', async () => {
+  // Local only: NaN and Infinity become null in JSON, so the wire cannot carry them.
+  itLocal('R13 an amount that is not a positive whole number of cents is refused', async () => {
     const g = fresh();
     const quotesBefore = Object.keys((await g.conversation.get('veranza')).quotes).length;
     const amounts: (number | undefined)[] = [-5000, 0, 0.5, NaN, Infinity, undefined];

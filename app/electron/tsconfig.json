@@ -1,0 +1,20 @@
+{
+  // The Electron main process (ESM, run by Electron's Node). Also covers conversation/ (T11). Tests are left out of the
+  // build; preload.cts has its own config (tsconfig.preload.json, CommonJS for the sandbox).
+  // Bundler resolution: the shared files it imports (shared/guardWire.ts, src/guard/*.ts) use imports without
+  // extensions. Files here import each other with `.js`, as Node needs at run time.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    "rootDir": "..",
+    "outDir": "../dist-electron"
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["./**/*.test.ts"]
+}

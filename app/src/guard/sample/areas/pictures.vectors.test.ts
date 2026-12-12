@@ -1,6 +1,6 @@
 // Vectors for the pictures area (T8): making a Finish or a Concept, and keeping a flagged Finish as a Concept.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');

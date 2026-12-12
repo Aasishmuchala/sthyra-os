@@ -1,7 +1,7 @@
 // Vectors for the proposals area (T4): proposals with options, chosen or dismissed by a person, and the
 // sample requests that make them, including the terrace job shared by several Roles.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError, type ChatBlock, type Proposal } from '../../types';
 import type { SampleGuard } from '../../client';
 

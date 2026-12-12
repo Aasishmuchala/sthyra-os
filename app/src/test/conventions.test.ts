@@ -133,7 +133,7 @@ describe('conventions', () => {
       devDependencies: Record<string, string>;
     };
     expect(Object.keys(pkg.dependencies).sort()).toEqual(
-      ['@fontsource-variable/inter', '@fontsource-variable/manrope', 'lucide-react', 'react', 'react-dom', 'react-router'].sort(),
+      ['@anthropic-ai/claude-agent-sdk', '@fontsource-variable/inter', '@fontsource-variable/manrope', 'lucide-react', 'react', 'react-dom', 'react-router'].sort(),
     );
     expect(Object.keys(pkg.devDependencies).sort()).toEqual(
       [
@@ -145,6 +145,8 @@ describe('conventions', () => {
         '@types/react-dom',
         '@vitejs/plugin-react',
         'jsdom',
+        'electron',
+        'electron-builder',
         'typescript',
         'vite',
         'vitest',

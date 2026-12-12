@@ -1,6 +1,6 @@
 // The Guard test vectors from the plan's C11. Each test name starts with its vector id.
 
-import { createSampleGuard } from './index';
+import { createGuardUnderTest as createSampleGuard } from '../../../test-support';
 import { GuardError, type ActionRequest, type Change } from '../types';
 import { spendStatus } from '../money';
 

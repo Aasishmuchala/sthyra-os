@@ -2,7 +2,7 @@
 // shots, pictures, film, delivery, proposals and the conversation. Each write is refused project-archived first
 // and leaves what it would have written untouched. Ids AV1… (not counted with the area vectors).
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import type { GuardClient } from '../../client';
 import { GuardError } from '../../types';
 

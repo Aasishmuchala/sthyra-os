@@ -61,7 +61,8 @@ export type RefusalCode =
   | 'max-not-responding'
   | 'max-not-connected'
   | 'project-archived'
-  | 'finish-needs-render';
+  | 'finish-needs-render'
+  | 'role-ceiling';
 export type Topic =
   | 'projects'
   | 'max'

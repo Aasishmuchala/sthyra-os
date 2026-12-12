@@ -1,6 +1,6 @@
 // Vectors for the librarySources area (T10): LB1 to LB16. Each test name starts with its vector id.
 
-import { createSampleGuard } from '../index';
+import { createGuardUnderTest as createSampleGuard } from '../../../../test-support';
 import { GuardError, type HoldingItem } from '../../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');
