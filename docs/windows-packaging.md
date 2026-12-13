@@ -19,7 +19,7 @@ Tags: `[win]` needs the Windows workstation, `[box]` needs 3ds Max.
 ## Not done on the Mac
 
 - `npx electron-builder --win --x64 --dir -c.win.signAndEditExecutable=false` was not run (the Windows build was out of scope for this task). `[win]` run it on the workstation; if it stops for want of Windows tools, write the message here.
-- `[win]` The packaged app does not yet start the bundled Guard. `app/electron/guardProcess.ts` and `app/electron/main.ts` (T10) start `uv run --project <app root>/..` / `guard`, which is the repository layout. In the installer the Guard sits at `resources/guard/guard/` (note the doubled name: the `guard/` target holds the bundle's own `guard/`), `contract/` at `resources/guard/contract/`, and `app.getAppPath()` is inside `app.asar`. A packaged branch is needed in `main.ts` (when `app.isPackaged`): the command, the app-internal methods file `resources/guard/contract/guard-app-internal.methods.json`, and `PYTHONPATH`/the wheelhouse as below.
+- `[win]` The packaged app starts the bundled Guard through `guardLaunch` in `app/electron/paths.ts` (T26, tested in `paths.test.ts`): when `app.isPackaged` it runs `<resources>/guard/runtime/uv.exe run --offline --no-index` with the wheelhouse and `requirements-win_amd64.txt`, the bundled Python under `runtime/`, `PYTHONPATH` set to the bundle's `guard/src` and `max`, `UV_PYTHON_DOWNLOADS=never`, and the app-internal methods file from `resources/guard/contract/`. Still to prove on Windows: that uv.exe and the Python runtime are placed under `runtime/` (step 2) and that the Guard starts from them.
 
 ## Steps on the Windows workstation, in order
 

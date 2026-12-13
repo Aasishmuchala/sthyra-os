@@ -15,7 +15,7 @@ from sthyra_guard.adapters import desk as desk_module
 from sthyra_guard.adapters.desk import DeskUnreachable, StudioDesk, desk_read
 from sthyra_guard.clock import FixedClock
 from sthyra_guard.config import GuardConfig
-from sthyra_guard.errors import GuardError, not_built
+from sthyra_guard.errors import GuardError
 from sthyra_guard.kernel import GuardKernel
 from sthyra_guard.standin.desk import StandInDesk
 from sthyra_guard.world import load_guard, open_guard
@@ -99,16 +99,6 @@ def test_a_quote_decided_meanwhile_is_left_as_it_is(world: GuardKernel) -> None:
 
     with registry.overriding("decisions.declineQuote", decided):
         assert call(world, "projects.update", "veranza", {"setting": "nda", "confirmSettingChange": True})["setting"] == "nda"
-
-
-def test_while_the_decline_is_not_built_the_update_says_so(world: GuardKernel) -> None:
-    waiting_picture_quote(world)
-
-    def missing(k: GuardKernel, quote: str) -> Any:
-        raise not_built()
-
-    with registry.overriding("decisions.declineQuote", missing):
-        assert refused(world, "projects.update", "veranza", {"setting": "nda", "confirmSettingChange": True}).message == "Not built yet."
 
 
 def test_name_and_cap(world: GuardKernel) -> None:

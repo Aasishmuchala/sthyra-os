@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from sthyra_guard import registry
+from sthyra_guard.areas._stubs import not_built_handler
 from sthyra_guard.registry import RegistryError
 
 
@@ -77,6 +78,23 @@ def test_a_missing_handler_stops_the_start(contract_dir: Path) -> None:
     finally:
         with registry._lock:
             registry._bindings["projects.list"] = saved  # type: ignore[assignment]
+
+
+def test_a_method_left_on_its_stub_stops_the_start(contract_dir: Path) -> None:
+    saved = registry.binding("projects.list")
+    with registry._lock:
+        registry._bindings["projects.list"] = registry.Binding("projects.list", not_built_handler, True)
+    try:
+        for mode in ("test", "stand-in", "carrier"):
+            with pytest.raises(RegistryError, match="projects.list has no handler"):
+                registry.check(mode, contract_dir)
+    finally:
+        with registry._lock:
+            registry._bindings["projects.list"] = saved  # type: ignore[assignment]
+
+
+def test_no_method_of_the_contract_is_left_on_its_stub() -> None:
+    assert [name for name, b in registry.bindings().items() if b.stub] == []
 
 
 def test_described_methods_per_mode(contract_dir: Path) -> None:

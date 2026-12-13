@@ -322,11 +322,38 @@ def test_failed_action_is_cancelled(scene, fake):
     assert not reply["ok"] and reply["undo"] == "cancelled"
 
 
+def test_select_sets_exactly_these_objects_and_an_empty_list_clears(scene, fake, rt):
+    wall, sun = rt.objects[0], rt.objects[1]
+    scene.select([str(sun.handle), str(wall.handle)])
+    assert rt.selection == [sun, wall] and calls(fake, "select")[-1] == ("select", (["Sun", "Wall"],))
+    assert scene.selection() == [str(sun.handle), str(wall.handle)]
+    scene.select([])
+    assert rt.selection == [] and calls(fake, "clearSelection")
+    with pytest.raises(ActionError) as caught:
+        scene.select(["99999"])
+    assert caught.value.code == "unknown-object" and rt.selection == []
+
+
+def test_an_extension_acting_on_the_selection_puts_the_artists_back(scene, rt):
+    from sthyra_max.extension_host import ExtensionContext
+
+    wall, sun = rt.objects[0], rt.objects[1]
+    rt.selection = [sun]
+    ctx = ExtensionContext(scene, "sample.command", "change")
+    with ctx.selected([str(wall.handle)]) as chosen:
+        assert chosen == [str(wall.handle)] and rt.selection == [wall]
+    assert rt.selection == [sun]
+
+
 def test_startup_binds_the_scene(monkeypatch, fake):
+    from sthyra_max import extension_host
+
     monkeypatch.setitem(sys.modules, "pymxs", fake)
     monkeypatch.setattr(entry, "_bound", None)
+    monkeypatch.setattr(extension_host, "_folders", None)
     path = Path(__file__).resolve().parents[1] / "startup" / "sthyra_startup.py"
     namespace = runpy.run_path(str(path), run_name="sthyra_startup")
     assert str(Path(path).parents[1]) in sys.path and namespace["PACKAGE_FOLDER"] == str(Path(path).parents[1])
+    assert extension_host.folders_for(entry._bound.scene) == [Path(path).parents[2] / "extensions"]
     assert isinstance(entry._bound.scene, PymxsSceneApi) and entry._bound.free_scripts == {}
     assert json.loads(entry.run_action(json.dumps({"v": 1, "action": "selection.read", "values": {}})))["ok"]

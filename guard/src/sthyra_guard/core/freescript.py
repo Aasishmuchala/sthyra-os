@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from ..errors import GuardError
 from ..registry import LOAD_ORDER, on_load
 from .after_check import compare, locked_prints, prints_digest, same_scene, scene_prints, written_values
-from .apply import _cancelled, _not_free, _pending, outcome_of, recheck, settle
+from .apply import _cancelled, _not_free, _pending, mark_sent, outcome_of, recheck, settle
 from .max_area import error_code, interrupt
 
 if TYPE_CHECKING:
@@ -103,6 +103,10 @@ def run_free_script(k: GuardKernel, change: dict[str, Any], *, session_id: str |
         raise GuardError("max-unavailable", RUN_FAILED)
     was_state, was_progress = change["state"], change.get("applyProgress")
     change["state"] = "applying"
+    # The read before is the whole scene: it is kept as a digest and the locked objects' fingerprints, on disk before
+    # the script is sent, so a Guard that stops mid-script settles it exactly when it starts again.
+    kept = {"digest": prints_digest(before), "locked": locked_prints(k, project_id, before)}
+    mark_sent(k, change, kept, media=change.get("afterMedia"))
     result = _run(k, project_id, script, f"Sthyra OS: {change['id']}")
     if result is None or not result.get("ok"):
         change["state"], change["applyProgress"] = was_state, was_progress
@@ -114,8 +118,6 @@ def run_free_script(k: GuardKernel, change: dict[str, Any], *, session_id: str |
             raise _cancelled(change, result)
         if code != "outcome-unknown":
             interrupt(k, [project_id], "3ds Max stopped answering while a Free Script ran.")
-        # The read before is the whole scene: it is kept as a digest and the locked objects' fingerprints.
-        kept = {"digest": prints_digest(before), "locked": locked_prints(k, project_id, before)}
         outcome = outcome_of(k, change, kept)
         if outcome is None:
             change["state"] = "applying"

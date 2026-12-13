@@ -1,5 +1,6 @@
 // The Electron main process: one instance, one locked-down window, the Guard process, the preload API's handlers and
 // the two schemes. Flags: --guard=sample|stand-in|carrier, --data-dir, --renderer-dir, --dev-url, --smoke (paths.ts).
+// In carrier mode the bridge hands free text to the conversation loop when the studio key is stored (bridge.ts).
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, type MenuItemConstructorOptions } from 'electron';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -7,23 +8,23 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHANNELS, createBridge, readAppInternalMethods, senderIsWindow, type SenderEvent } from './bridge.js';
+import { createConversationLoop } from './conversation/loop.js';
+import type { QueryFn } from './conversation/types.js';
 import { createGuardProcess, type GuardProcess } from './guardProcess.js';
 import { devCsp, proxyMedia, SCHEME_PRIVILEGES, serveBundle } from './mediaProtocol.js';
-import {
-  APP_ORIGIN,
-  APP_SCHEME,
-  appInternalMethodsFile,
-  findUv,
-  guardCommand,
-  MEDIA_SCHEME,
-  parseShellOptions,
-  type ShellOptions,
-} from './paths.js';
+import { APP_ORIGIN, APP_SCHEME, guardLaunch, MEDIA_SCHEME, parseShellOptions, type ShellOptions } from './paths.js';
 import { createSmoke, type Smoke } from './smoke.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** Compiled by tsconfig.preload.json into its own folder (dist-electron/preload/electron/preload.cjs). */
 const PRELOAD = join(HERE, '..', 'preload', 'electron', 'preload.cjs');
+
+/** The SDK's `query`, loaded on the first conversation turn: sample, stand-in and smoke runs never load the SDK. */
+const sdkQuery: QueryFn = (params) =>
+  (async function* () {
+    const { query } = await import('@anthropic-ai/claude-agent-sdk');
+    yield* query(params);
+  })();
 
 function readOptions(): ShellOptions | null {
   try {
@@ -77,6 +78,14 @@ function main() {
   protocol.registerSchemesAsPrivileged(SCHEME_PRIVILEGES);
 
   const appRoot = app.getAppPath();
+  const launch = guardLaunch({
+    packaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    appRoot,
+    platform: process.platform,
+    env: process.env,
+    home: homedir(),
+  });
   const pageUrl = options.devUrl ?? `${APP_ORIGIN}/index.html`;
   const pagePrefix = options.devUrl ? new URL(options.devUrl).origin + '/' : `${APP_ORIGIN}/`;
   let win: BrowserWindow | null = null;
@@ -93,9 +102,8 @@ function main() {
       : createGuardProcess({
           mode: options.guard,
           dataDir: options.dataDir,
-          // [win] T27: the packaged app on Windows runs the Guard bundled in its resources, not the repository's guard/.
-          command: guardCommand(appRoot, findUv(process.env, homedir(), process.platform)),
-          env: process.env,
+          command: launch.command,
+          env: launch.env,
           onState: (state) => bridge.reportState(state),
           onEndpoint: (endpoint) => bridge.connect(endpoint),
           log: (line) => process.stderr.write(`${line}\n`),
@@ -106,9 +114,13 @@ function main() {
     ipc: ipcMain,
     isTrustedSender,
     guard,
-    appInternalMethods: readAppInternalMethods(appInternalMethodsFile(appRoot)),
+    appInternalMethods: readAppInternalMethods(launch.appInternalMethodsFile),
     send: sendToWindow,
     showOpenDialog: (dialogOptions) => (win && !win.isDestroyed() ? dialog.showOpenDialog(win, dialogOptions) : dialog.showOpenDialog(dialogOptions)),
+    createConversationLoop:
+      options.guard === 'carrier'
+        ? (conversationGuard) => createConversationLoop({ guard: conversationGuard, query: sdkQuery, now: () => new Date(), dataDir: options.dataDir })
+        : undefined,
   });
 
   let stopping: Promise<void> | null = null;

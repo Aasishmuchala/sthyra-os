@@ -500,6 +500,28 @@ def hub_sdk(k: Any) -> Any:
     return k.reply(lambda: {"sections": [*SDK_SECTIONS, _contract_section()]})
 
 
+def standin_extensions_dir(k: Any) -> Any:
+    """The Extensions the stand-in for 3ds Max runs (max/sthyra_max/standin/extensions/), offered on its scene only."""
+    return k.config.max_dir / "sthyra_max" / "standin" / "extensions"
+
+
+@on_load(LOAD_ORDER["hubDetails"])
+def the_full_extension_list(k: Any) -> None:
+    """The Hub's list takes in every Extension the Guard can load: the installed ones (extensions/) and, with the
+    stand-in, the ones its scene runs. An Extension already listed keeps its on or off and its recent runs; a new one
+    is off until a person switches it on. Test worlds keep the sample's list as it is (the parity run reads it)."""
+    if k.config.mode == "test":
+        return
+    from ..extensions.registry import ExtensionRegistry
+
+    extra = [standin_extensions_dir(k)] if k.config.uses_stand_in else []
+    try:
+        ExtensionRegistry.for_config(k.config, extra).load().merge_into(k.state["extensions"])
+    except OSError:
+        # An Extensions folder that cannot be read leaves the list as it was.
+        return
+
+
 @on_load(LOAD_ORDER["hubDetails"])
 def undone_run_in_the_list(k: Any) -> None:
     """The Hub's list reads recent runs from the Extension itself, so the undone run is put there too, once."""

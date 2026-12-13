@@ -8,6 +8,7 @@ import time
 from typing import Any
 
 from sthyra_guard import registry
+from sthyra_guard.areas._stubs import NOT_BUILT, not_built_handler
 from sthyra_guard.errors import UNDEFINED, GuardError
 from sthyra_guard.kernel import GuardKernel
 from sthyra_guard.server.rpc import COULD_NOT_FINISH, dispatch
@@ -88,10 +89,10 @@ def test_null_for_an_optional_value_is_absent(world: GuardKernel) -> None:
     assert seen == [None, None]
 
 
-def test_stubs_answer_not_built_yet(world: GuardKernel) -> None:
-    with registry.overriding("projects.list", registry.not_built_handler):
+def test_a_stub_answers_with_its_sentence(world: GuardKernel) -> None:
+    with registry.overriding("projects.list", not_built_handler):
         status, body = _call(world, "projects.list", [])
-    assert (status, body) == (400, {"ok": False, "error": {"code": "invalid-state", "message": "Not built yet."}})
+    assert (status, body) == (400, {"ok": False, "error": {"code": "invalid-state", "message": NOT_BUILT}})
 
 
 def test_an_unknown_method_is_404(world: GuardKernel) -> None:

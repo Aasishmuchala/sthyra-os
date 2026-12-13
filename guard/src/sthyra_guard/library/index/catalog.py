@@ -113,6 +113,12 @@ class IndexCatalog:
         paths = self._paths()
         return [_item(row, paths[row["folder_id"]]) for row in search_words(self.db, text, kind, limit)]
 
+    def recent(self, limit: int = 200) -> list[dict[str, Any]]:
+        """The most recently changed items, newest first."""
+        paths = self._paths()
+        rows = self.db.query("SELECT * FROM items ORDER BY mtime_ns DESC, id LIMIT ?", (limit,))
+        return [_item(dict(row), paths[row["folder_id"]]) for row in rows]
+
     def by_picture(self, picture: str | Path, k: int = 10, kind: str | None = None) -> list[dict[str, Any]]:
         """The items most like a picture, best first, each with `similarity` 0..1."""
         paths = self._paths()

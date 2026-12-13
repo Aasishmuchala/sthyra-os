@@ -89,7 +89,8 @@ export interface ConversationGuard {
     get(projectId: string): Promise<Conversation>;
     appendMessage(projectId: string, author: ChatAuthor, blocks: ChatBlock[]): Promise<ChatMessage>;
     sdkSession(projectId: string): Promise<string | null>;
-    setSdkSession(projectId: string, sdkSessionId: string): Promise<void>;
+    /** Null clears it: the next turn starts a new SDK session. */
+    setSdkSession(projectId: string, sdkSessionId: string | null): Promise<void>;
   };
   rules: {
     briefing(projectId: string): Promise<SessionBriefing>;
@@ -105,7 +106,7 @@ export interface LoopInput {
   attachments?: AttachmentInput[];
 }
 
-/** The workstation's environment, read once; only PATH and the home folder are passed on. */
+/** The workstation's environment, read once; only PATH is passed on (the SDK process gets its own home folder inside the Guard's data folder). */
 export interface HostEnv {
   platform: string;
   env: Record<string, string | undefined>;

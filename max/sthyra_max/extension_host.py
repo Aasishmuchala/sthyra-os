@@ -76,8 +76,8 @@ def configure(folders: list[str | Path] | None) -> None:
 
 
 def default_folders() -> list[Path]:
-    # [box] Appendix A: Max's startup file names the folder the Extensions are installed in on the workstation;
-    # until it does, the repository's extensions/ folder beside max/ is used.
+    # Max's startup file names the installed Extensions folder (`configure`); without it (the stand-in, tests) the
+    # repository's extensions/ folder beside max/ is used.
     return [REPO_EXTENSIONS]
 
 
@@ -333,8 +333,7 @@ class ExtensionContext:
         self._scene.get_objects(targets)
         select = getattr(self._scene, "select", None)
         if not callable(select):
-            # [box] Appendix A point 2: PymxsSceneApi needs select(ids) (rt.select of the nodes by handle) before an
-            # Extension that reads the selection can run in real Max.
+            # A scene that cannot set the selection (MemorySceneApi and PymxsSceneApi both can).
             raise ActionError("failed", f"{self.action} needs the selection set for it, and this scene cannot do that.")
         before = self._scene.selection()
         select(targets)

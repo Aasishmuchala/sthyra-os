@@ -1,19 +1,57 @@
-# Sthyra OS: the front end
+# Sthyra OS: the desktop app
 
-The screens of the future Sthyra OS desktop app, running in a browser on **sample data**.
-Nothing here talks to 3ds Max. Every screen is written against the typed Guard interface
-(`src/guard/client.ts`), so it can later connect to the real Guard without being rewritten.
+The screens of the Sthyra OS desktop app and the Electron shell around them. Every screen is written against the
+typed Guard interface (`src/guard/client.ts`): in a browser, or with `--guard=sample`, it runs on the in-memory
+**sample data**; in the shell's stand-in and carrier modes it talks to the Python Guard (`guard/`) through the main
+process.
+
+Use Node 22 (`.nvmrc`): `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"` if the shell's `node` is older.
 
 ## Run it
 
 ```
 cd app
 npm install
-npm run dev        # http://localhost:4310 (or the "sthyra-os" launch configuration)
-npm run typecheck
+npm run dev        # http://localhost:4310 (or the "sthyra-os" launch configuration), on sample data
+npm run typecheck  # src, then shared/, test-support/ and the Electron tests (tsconfig.support.json), then electron/conversation/
 npm run build
-npm test
+npm test           # or: npx vitest run src --maxWorkers=2, and npx vitest run electron --maxWorkers=2
 ```
+
+## The shell and its three modes
+
+```
+npx vite build && npm run build:electron
+npx electron . --guard=sample      # the window keeps the sample Guard; no Python starts
+npx electron . --guard=stand-in    # the default on the Mac: starts the Guard (`uv run --project ../guard`) in stand-in mode
+npx electron . --guard=carrier     # the default on Windows: the Guard reaches 3ds Max through the carrier
+npx electron . --smoke --guard=stand-in --renderer-dir dist --data-dir <folder>   # prints one SMOKE line and exits
+```
+
+Other flags: `--data-dir` (the Guard's data folder; default `~/Library/Application Support/Sthyra OS` on the Mac,
+`%LOCALAPPDATA%\Sthyra OS` on Windows), `--renderer-dir` (the built page), `--dev-url http://127.0.0.1:<port>` (a Vite
+server on this machine instead of the built page). `STHYRA_UV` names the `uv` program when it is not found.
+
+- **sample**: as in the browser. The main process answers nothing; the window's own sample Guard does.
+- **stand-in**: the app starts its own Guard (or uses one already running for the same data folder and mode), holds
+  the app secret in the main process, and forwards the window's calls over the wire (`electron/bridge.ts`). 3ds Max is
+  the stand-in; the world's keys are shown and never used, so the Guard answers the chat as the sample does (its
+  scripted requests and its fixed reply to typed text).
+- **carrier**: as stand-in, with the carrier instead of the stand-in. When the studio key (`key-anthropic`) is stored,
+  a message typed in the chat goes to the conversation loop (`electron/conversation/loop.ts`: the SDK's model
+  calls go through the Guard's own routes); a suggested request still goes to the Guard. Without the key the Guard answers
+  typed text with "The conversation needs the studio key. Add it in Settings."
+  `electron/conversation/hookup.test.ts` checks which way each message goes in each mode.
+
+The packaged app starts the Guard bundled in its resources (`electron/paths.ts`, `guardLaunch`); see
+`docs/windows-packaging.md` for what only the Windows workstation can finish.
+
+## Checks against the Python Guard
+
+- The parity run: `npm run test:parity -- --reporter=json --outputFile=../.router/logs/parity.json`, then
+  `node scripts/parity-report.mjs ../.router/logs/parity.json --require-all`. See `guard/README.md`.
+- The conversation loop end to end on a scripted model, inside a sandbox with no outside network:
+  `bash scripts/run-loop-e2e.sh` (its last line is `loop e2e: ok`).
 
 Useful addresses: `#/projects`, `#/projects/veranza/chat`, `#/projects/veranza/chat?change=chg-0147`,
 `#/kit` (every shared component in its states; switch the theme there to check both).
@@ -29,7 +67,7 @@ Useful addresses: `#/projects`, `#/projects/veranza/chat`, `#/projects/veranza/c
 - Pictures come from `public/sample-media/` (git-ignored: they never enter the repository). After a fresh clone,
   rebuild them once with `scripts/make-sample-media.sh` (needs ImageMagick 7 and the demo render set kept with
   Sthyra Studios; pass another seed folder as the first argument). Until then each picture shows a neutral placeholder.
-- The top bar always says "Sample data · not connected to 3ds Max".
+- On sample data the top bar says "Sample data · not connected to 3ds Max".
 
 Screens import the Guard only through `useGuard`, `useGuardQuery` and `useGuardAction` (`src/guard/react.tsx`),
 never from `src/guard/sample/`. `src/test/conventions.test.ts` enforces this and the other house rules.

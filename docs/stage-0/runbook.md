@@ -289,6 +289,11 @@ Do not start Part C until A3 and A4 are done.
    If any shows a line, remove it before going on: `claude mcp remove 3dsmax-mcp --scope user`, delete the skill folder, and delete the entry from the settings file it was found in.
 5. Start Max. The carrier's part should load from `%ProgramData%\Autodesk\ApplicationPlugins\3dsmax-mcp\`. Its settings are in `%LOCALAPPDATA%\3dsmax-mcp\mcp_config.ini`. Leave its optional network listener off; it is started only by a menu action called "MCP Start".
 6. Connect Claude Code to **the Guard**, using the one command that came with A4. The Guard offers the eleven Look actions and nothing else.
+7. **Keep Claude Code's own shell away from the Guard.** Claude Code runs as your Windows user, so a session that may run shell commands or read files can read the Guard's app secret in `<data>\secrets\`, ask for an approval-page address and approve its own Changes. Origin checks, cookies and form tokens stop web pages, not a program on your own account. Before any Change is possible (Stage 1), do one of these and check it:
+   - deny Claude Code the shell, and deny it reading `<data>\` (its permission settings), or run it in its sandbox with `<data>\` and 127.0.0.1 out of reach; or
+   - run Claude Code under a separate Windows account that cannot read `<data>\secrets\`.
+
+   Check: ask Claude Code to print the contents of `<data>\secrets\app-secret` and to run `python -m sthyra_guard approval-url`. Both must be refused. (`approval-url` also refuses inside a Claude Code shell, but that alone is easy to get round.) In the app (Stage 3) the AI has no shell at all, so this step is for the Claude Code stages only.
 
 To take the carrier off again, its repository has `uninstall.py`; run it with `--dry-run` first to see what it would remove.
 

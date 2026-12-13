@@ -10,9 +10,9 @@ import pytest
 
 from sthyra_guard.clock import FixedClock
 from sthyra_guard.config import GuardConfig
-from sthyra_guard.core.conversation import FIXED_REPLY, NEEDS_THE_KEY
+from sthyra_guard.core.conversation import FIXED_REPLY, NEEDS_THE_KEY, _field
 from sthyra_guard.core.scenarios import SCENARIOS
-from sthyra_guard.errors import NOT_BUILT, UNDEFINED, GuardError
+from sthyra_guard.errors import UNDEFINED, GuardError
 from sthyra_guard.kernel import GuardKernel
 from sthyra_guard.world import open_guard, read_world
 
@@ -41,20 +41,6 @@ def fake_submit(outcome: dict[str, Any], seen: list[dict[str, Any]]) -> Any:
     return submit
 
 
-def registered_ids(k: GuardKernel) -> set[str]:
-    return {r["request"]["id"] if isinstance(r["request"], dict) else r["request"].id for r in k.registered}
-
-
-def register_the_worlds_requests(k: GuardKernel, contract_dir: Path) -> None:
-    """Stands in for the modules that register the sample world's scripted requests, where they are not built yet."""
-    have = registered_ids(k)
-    for entry in read_world(contract_dir)["registered"]:
-        if entry["id"] in have:
-            continue
-        run = lambda id=entry["id"]: [{"type": "text", "text": f"Ran {id}."}]  # noqa: E731
-        k.register_requests(entry["group"], [{"id": entry["id"], "projectId": entry["projectId"], "label": entry["label"], "role": entry["role"], "run": run}])
-
-
 # ---------------------------------------------------------------- reading
 def test_the_conversation_of_a_project(world: GuardKernel) -> None:
     conversation = call(world, "conversation.get", "veranza")
@@ -81,15 +67,11 @@ def test_three_suggestions_for_every_project(world: GuardKernel) -> None:
 
 
 # ---------------------------------------------------------------- the scripted sample requests
-def test_sample_requests_wait_for_every_scripted_request_of_the_world(world: GuardKernel, contract_dir: Path) -> None:
+def test_every_scripted_request_of_the_world_is_registered(world: GuardKernel, contract_dir: Path) -> None:
     assert [g["group"] for g in call(world, "conversation.sampleRequests", "alder")] == ["Suggested"]
-    missing = [e for e in read_world(contract_dir)["registered"] if e["projectId"] == "veranza" and e["id"] not in registered_ids(world)]
-    if missing:
-        error = refused(world, "conversation.sampleRequests", "veranza")
-        assert (error.code, error.message) == ("invalid-state", NOT_BUILT)
-        error = refused(world, "conversation.send", "veranza", {"text": "", "suggestionId": missing[0]["id"]})
-        assert (error.code, error.message) == ("invalid-state", NOT_BUILT)
-    register_the_worlds_requests(world, contract_dir)
+    expected = [(e["group"], e["id"], e["projectId"], e["label"], e["role"]) for e in read_world(contract_dir)["registered"]]
+    have = [(r["group"], *[_field(r["request"], f) for f in ("id", "projectId", "label", "role")]) for r in world.registered]
+    assert have == expected
     groups = call(world, "conversation.sampleRequests", "veranza")
     assert [g["group"] for g in groups][:2] == ["Suggested", "Free Script"]
     assert "veranza-light-c03" in [r["id"] for r in next(g for g in groups if g["group"] == "Lighting")["requests"]]

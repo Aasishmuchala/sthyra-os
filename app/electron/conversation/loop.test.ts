@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CAP_REACHED, STOPPED, type ChatPost } from './blocks.js';
 import { coordinatorPrompt } from './context.js';
-import { createConversationLoop } from './loop.js';
+import { createConversationLoop, RESUME_NOT_FOUND, STARTED_AFRESH } from './loop.js';
 import { scripted, scriptedQuery, type ScriptStep } from './scriptedQuery.js';
 import type { ConversationGuard, RoleSetting, SessionBriefing, Settings } from './types.js';
 
@@ -144,6 +144,7 @@ describe('the conversation loop', () => {
     expect(options.env).toMatchObject({ ANTHROPIC_API_KEY: 'proxy-token-1', ANTHROPIC_BASE_URL: 'http://127.0.0.1:4555/anthropic/turn-1' });
     expect(options.cwd).toBe(join(dataDir, 'conversation'));
     expect(existsSync(join(dataDir, 'conversation'))).toBe(true);
+    expect(existsSync(join(dataDir, 'conversation', 'home'))).toBe(true);
   });
 
   it("a later turn resumes the session and keeps the session's prompt; a restarted app reads the briefing again", async () => {
@@ -166,6 +167,65 @@ describe('the conversation loop', () => {
     expect(restarted.sdk.calls[0].options.resume).toBe('sdk-session-1');
     expect(restarted.sdk.calls[0].options.systemPrompt).toContain('- A rule confirmed since.');
     expect(fake.log.filter((l) => l.startsWith('rules.briefing'))).toHaveLength(2);
+  });
+
+  it('a stored session that can no longer be resumed is cleared, and the turn starts afresh once, with a notice', async () => {
+    const fake = fakeGuard(data);
+    fake.state.sdkSession = 'sdk-session-gone';
+    const gone: ScriptStep[] = [
+      scripted.init('sdk-session-gone'),
+      scripted.result('sdk-session-gone', { subtype: 'error_during_execution', startupFailure: RESUME_NOT_FOUND }),
+    ];
+    const fresh: ScriptStep[] = [scripted.init('sdk-session-2'), scripted.text('Starting again.'), scripted.result('sdk-session-2')];
+    const { loop, sdk } = loopWith(fake, gone, fresh);
+    await loop.send('veranza', { text: 'What is selected in the scene?' });
+
+    expect(sdk.calls).toHaveLength(2);
+    expect(sdk.calls[0].options.resume).toBe('sdk-session-gone');
+    expect(sdk.calls[1].options).not.toHaveProperty('resume');
+    expect(sdk.calls[1].options.env).toMatchObject({ ANTHROPIC_API_KEY: 'proxy-token-1' });
+    expect(fake.log).toEqual([
+      'ai.openTurn veranza',
+      'settings.get',
+      'conversation.appendMessage',
+      'conversation.sdkSession',
+      'rules.briefing veranza',
+      'conversation.setSdkSession null',
+      'conversation.appendMessage',
+      'rules.briefing veranza',
+      'conversation.appendMessage',
+      'conversation.setSdkSession sdk-session-2',
+      'ai.closeTurn turn-1',
+    ]);
+    expect(fake.appended.map((p) => p.blocks)).toEqual([
+      [{ type: 'text', text: 'What is selected in the scene?' }],
+      [{ type: 'notice', tone: 'info', text: STARTED_AFRESH }],
+      [{ type: 'text', text: 'Starting again.' }],
+    ]);
+    expect(fake.state.sdkSession).toBe('sdk-session-2');
+  });
+
+  it('a fresh start that fails too is not tried again: the turn says it stopped', async () => {
+    const fake = fakeGuard(data);
+    fake.state.sdkSession = 'sdk-session-gone';
+    const gone: ScriptStep[] = [scripted.result('sdk-session-gone', { subtype: 'error_during_execution', startupFailure: RESUME_NOT_FOUND })];
+    const { loop, sdk } = loopWith(fake, gone, gone, LOOK);
+    await loop.send('veranza', { text: 'Go.' });
+    expect(sdk.calls).toHaveLength(2);
+    expect(fake.appended.at(-1)?.blocks).toEqual([{ type: 'notice', tone: 'warning', text: STOPPED }]);
+    expect(fake.state.sdkSession).toBeNull();
+    expect(fake.log.at(-1)).toBe('ai.closeTurn turn-1');
+  });
+
+  it('another startup failure is not a lost session: nothing is cleared and nothing is tried again', async () => {
+    const fake = fakeGuard(data);
+    fake.state.sdkSession = 'sdk-session-1';
+    const { loop, sdk } = loopWith(fake, [scripted.result('sdk-session-1', { subtype: 'error_during_execution', startupFailure: 'cwd_unavailable' })]);
+    await loop.send('veranza', { text: 'Go.' });
+    expect(sdk.calls).toHaveLength(1);
+    expect(fake.log).not.toContain('conversation.setSdkSession null');
+    expect(fake.state.sdkSession).toBe('sdk-session-1');
+    expect(fake.appended.at(-1)?.blocks).toEqual([{ type: 'notice', tone: 'warning', text: STOPPED }]);
   });
 
   it('cap reached: a Guard notice, and the turn stops before the SDK is called', async () => {

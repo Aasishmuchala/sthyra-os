@@ -193,7 +193,7 @@ async function relay(...steps: ScriptStep[]) {
 }
 
 describe('blocks: relayToChat', () => {
-  it('appends as the stream comes; on the result saves the SDK session, then closes the turn', async () => {
+  it('appends as the stream comes; on the result saves the SDK session; closes the turn when the stream ends', async () => {
     const r = await relay(
       scripted.init('sdk-session-1'),
       scripted.text('Here is the selection.'),
@@ -203,8 +203,86 @@ describe('blocks: relayToChat', () => {
       scripted.text('after the result'),
     );
     expect(await r.run).toEqual({ sdkSession: 'sdk-session-1' });
+    expect(r.log).toEqual(['appendMessage', 'appendMessage', 'setSdkSession sdk-session-1', 'appendMessage', 'closeTurn']);
+    expect(r.appended.map((p) => p.blocks[0].type)).toEqual(['text', 'look-result', 'text']);
+  });
+
+  it('several results: read to the end, what comes after the first is written, the turn closed once at the end, the error said once', async () => {
+    const r = await relay(
+      scripted.init('sdk-session-1'),
+      scripted.toolUse('hand-1', 'Agent', { description: 'Assign', prompt: 'p', subagent_type: 'material' }),
+      scripted.text('Material is on it.'),
+      scripted.result('sdk-session-1'),
+      scripted.toolUse('tu-2', SUBMIT('material'), { action: 'material.assign' }, fromMaterial),
+      scripted.toolResult('tu-2', { status: 'awaiting-decision', changeId: 'chg-0148' }, fromMaterial),
+      scripted.result('sdk-session-1'),
+      scripted.result('sdk-session-1', { isError: true }),
+      scripted.text('One more word.'),
+      scripted.result('sdk-session-1', { subtype: 'error_during_execution' }),
+    );
+    expect(await r.run).toEqual({ sdkSession: 'sdk-session-1' });
+    expect(r.log).toEqual(['appendMessage', 'setSdkSession sdk-session-1', 'appendMessage', 'appendMessage', 'appendMessage', 'closeTurn']);
+    expect(r.appended).toEqual([
+      { author: coordinator, blocks: [{ type: 'text', text: 'Material is on it.' }] },
+      { author: material, blocks: [{ type: 'change', changeId: 'chg-0148' }] },
+      { author: guardAuthor, blocks: [{ type: 'notice', tone: 'warning', text: STOPPED }] },
+      { author: coordinator, blocks: [{ type: 'text', text: 'One more word.' }] },
+    ]);
+  });
+
+  it('each notice once: the cap reached and the AI stopped, each said by two results', async () => {
+    const r = await relay(
+      scripted.result('s', { subtype: 'error_max_budget_usd' }),
+      scripted.result('s', { subtype: 'error_max_budget_usd' }),
+      scripted.result('s', { subtype: 'error_during_execution' }),
+      scripted.result('s', { isError: true }),
+    );
+    await r.run;
+    expect(r.appended.map((p) => p.blocks)).toEqual([
+      [{ type: 'notice', tone: 'warning', text: CAP_REACHED }],
+      [{ type: 'notice', tone: 'warning', text: STOPPED }],
+    ]);
+    expect(r.log.filter((l) => l === 'closeTurn')).toEqual(['closeTurn']);
+    expect(r.log.at(-1)).toBe('closeTurn');
+  });
+
+  it('an error result the SDK throws again as the stream ends: said once, the turn closed, nothing thrown', async () => {
+    const r = await relay(
+      scripted.text('Starting.'),
+      scripted.result('sdk-session-1', { isError: true }),
+      { throws: new Error('Claude Code returned an error result: API Error: 401') },
+    );
+    expect(await r.run).toEqual({ sdkSession: 'sdk-session-1' });
+    expect(r.appended.map((p) => p.blocks[0])).toEqual([
+      { type: 'text', text: 'Starting.' },
+      { type: 'notice', tone: 'warning', text: STOPPED },
+    ]);
     expect(r.log).toEqual(['appendMessage', 'appendMessage', 'setSdkSession sdk-session-1', 'closeTurn']);
-    expect(r.appended.map((p) => p.blocks[0].type)).toEqual(['text', 'look-result']);
+  });
+
+  it('a stream that throws after a result that was no error: the turn closed, the error thrown on, no notice', async () => {
+    const r = await relay(scripted.text('Done.'), scripted.result('sdk-session-1'), { throws: new Error('The SDK process ended with code 1.') });
+    await expect(r.run).rejects.toThrow('The SDK process ended with code 1.');
+    expect(r.appended.map((p) => p.blocks[0].type)).toEqual(['text']);
+    expect(r.log).toEqual(['appendMessage', 'setSdkSession sdk-session-1', 'closeTurn']);
+  });
+
+  it("the relay's own failure is thrown on, and closing is left to the loop", async () => {
+    const failing = fakeGuard();
+    failing.guard.conversation.appendMessage = async () => {
+      failing.log.push('appendMessage');
+      throw new Error('The Guard did not take the post.');
+    };
+    const { query } = scriptedQuery([scripted.text('Starting.'), scripted.result('sdk-session-1')]);
+    const run = relayToChat(query({ prompt: 'p', options: {} }), {
+      projectId: 'veranza',
+      guard: failing.guard,
+      roles: await sampleRoles(),
+      closeTurn: failing.closeTurn,
+    });
+    await expect(run).rejects.toThrow('The Guard did not take the post.');
+    // The text's post failed; the notice that the AI stopped was tried once; no session saved, no turn closed.
+    expect(failing.log).toEqual(['appendMessage', 'appendMessage']);
   });
 
   it('a result stopped by the budget says the cap is reached', async () => {

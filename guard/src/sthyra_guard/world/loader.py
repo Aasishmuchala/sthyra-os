@@ -10,6 +10,9 @@ objects are locked is the Guard's, so their names and fingerprints go to each Pr
 `sthyra_guard.world.scene_wiring`, when it exists, provides the stand-in's part:
 - `scene_sink(scene: WorldScene) -> None`, called once when a world is written;
 - `max_link_for(config, kernel) -> MaxLink | None`, called every time a Guard is loaded in stand-in or test mode.
+
+In carrier mode the Max link is the caller's (`serve` hands `load_guard` the carrier's link), set before the load
+hooks run so the areas that follow 3ds Max's events subscribe to it.
 """
 
 from __future__ import annotations
@@ -221,8 +224,10 @@ def load_guard(
     clock: Clock,
     options: dict[str, Any] | None = None,
     world_created: bool = False,
+    max_link: Any = None,
 ) -> GuardKernel:
-    """Loads a Guard from its data folder: the one load path for a new world, a first start and a restart."""
+    """Loads a Guard from its data folder: the one load path for a new world, a first start and a restart. `max_link`
+    is the carrier's link in carrier mode; stand-in and test modes wire the stand-in themselves."""
     config.put_max_on_path()
     registry.load_handlers(config.contract_dir)
     stores = Stores(config)
@@ -238,6 +243,8 @@ def load_guard(
         options=options,
     )
     kernel.world_created = world_created
+    if max_link is not None and not config.uses_stand_in:
+        kernel.max_link = max_link
     if config.uses_stand_in:
         wiring = _optional_module("sthyra_guard.world.scene_wiring")
         make_link = getattr(wiring, "max_link_for", None) if wiring else None
@@ -289,15 +296,15 @@ def studio_state(world: dict[str, Any], now_ms: int) -> dict[str, Any]:
     return state
 
 
-def open_guard(config: GuardConfig, *, clock: Clock, options: dict[str, Any] | None = None) -> GuardKernel:
+def open_guard(config: GuardConfig, *, clock: Clock, options: dict[str, Any] | None = None, max_link: Any = None) -> GuardKernel:
     """`serve`: loads the Guard from its data folder; on a first start writes the stand-in world (stand-in mode) or
-    the studio tables (carrier mode) first."""
+    the studio tables (carrier mode) first. `max_link`: the carrier's link, in carrier mode."""
     stores = Stores(config)
     if stores.workstation.exists():
-        return load_guard(config, clock=clock, options=options)
+        return load_guard(config, clock=clock, options=options, max_link=max_link)
     if config.uses_stand_in:
         return create_world(config, clock=clock, options=options)
     world = read_world(config.contract_dir)
     state = studio_state(world, clock.now_ms())
     StateFiles(stores).save(state, month_of(iso_from_ms(clock.now_ms())))
-    return load_guard(config, clock=clock, options=options, world_created=True)
+    return load_guard(config, clock=clock, options=options, world_created=True, max_link=max_link)

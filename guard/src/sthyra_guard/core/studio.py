@@ -375,7 +375,7 @@ def library_search(k: Any, query: Any) -> Any:
         text = js_trim(given).lower() if isinstance(given, str) else None
         connectors = k.state["connectors"]
 
-        def keep(item: dict[str, Any]) -> bool:
+        def keep(item: dict[str, Any], words: str | None) -> bool:
             if js_truthy(q.get("kind")) and item.get("kind") != q.get("kind"):
                 return False
             if js_truthy(q.get("sourceUnknownOnly")) and ("licenceNote" not in item or item["licenceNote"] is not None):
@@ -385,15 +385,26 @@ def library_search(k: Any, query: Any) -> Any:
                 cls = connector.get("sourceClass") if connector is not None else None
                 if cls != q.get("sourceClass"):
                     return False
-            if text:
+            if words:
                 note = item.get("licenceNote")
                 source = note.get("source") if isinstance(note, dict) else None
                 haystack = _joined([item.get("name"), item.get("category"), *item.get("tags", []), "" if source is None else source]).lower()
-                if text not in haystack:
+                if words not in haystack:
                     return False
             return True
 
-        return [item for item in k.state["library"] if keep(item)]
+        found = [item for item in k.state["library"] if keep(item, text)]
+        # The workstation's Library index holds the linked folders' files too; it has matched the words itself.
+        from ..library.catalog_world import catalog_for
+
+        catalog = catalog_for(k)
+        if not catalog.world:
+            have = {item["id"] for item in found}
+            for item in catalog.search_items(k, text or None):
+                if item["id"] not in have and keep(item, None):
+                    have.add(item["id"])
+                    found.append(item)
+        return found
 
     return k.reply(answer)
 

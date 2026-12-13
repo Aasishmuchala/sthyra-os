@@ -40,8 +40,6 @@ GUARD_ERROR_CODES: Final[tuple[str, ...]] = (
     "unknown-sources-in-pack",
 )
 
-NOT_BUILT: Final = "Not built yet."
-
 
 class GuardError(Exception):
     """What the Guard refuses or cannot find, with one of GUARD_ERROR_CODES and a sentence a person can read."""
@@ -63,11 +61,6 @@ class GuardError(Exception):
 
     def __repr__(self) -> str:
         return f"GuardError({self.code!r}, {self.message!r})"
-
-
-def not_built() -> GuardError:
-    """What a method answers until a later task builds it."""
-    return GuardError("invalid-state", NOT_BUILT)
 
 
 class _Undefined:

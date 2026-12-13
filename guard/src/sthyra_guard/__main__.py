@@ -16,19 +16,22 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Callable
 from urllib.parse import urlsplit
 
 from . import registry
 from .clock import SystemClock, iso_from_ms
 from .config import GuardConfig, default_contract_dir, default_data_dir
-from .errors import NOT_BUILT
 from .jsonio import read_json, write_json_atomic
 from .secrets import ensure_secret
+
+if TYPE_CHECKING:
+    from .kernel import GuardKernel
 
 log = logging.getLogger("sthyra_guard")
 
 
-# Commands whose module a later task provides; their arguments go to that module's `main(argv)` untouched.
+# Commands with a module of their own; their arguments go to that module's `main(argv)` untouched.
 LAZY = {"claude-code-command": "sthyra_guard.cli_claude", "approval-url": "sthyra_guard.cli_approval"}
 
 
@@ -53,7 +56,7 @@ def _parser() -> argparse.ArgumentParser:
     secret.add_argument("--data-dir", type=Path, default=None)
 
     for name in LAZY:
-        commands.add_parser(name, help=f"Built later; its own options follow ({LAZY[name]}).")
+        commands.add_parser(name, help=f"Its own options follow ({LAZY[name]}).")
     return parser
 
 
@@ -110,9 +113,39 @@ def _loopback_address(address: str) -> bool:
         return False
 
 
+def open_served_guard(config: GuardConfig) -> tuple[GuardKernel, Callable[[], None]]:
+    """The Guard `serve` runs, wired for its mode, and what to call when it stops.
+
+    Stand-in mode: the stand-in for 3ds Max, wired when the world loads (world/scene_wiring.py). Carrier mode: the
+    carrier's Max link (`CarrierMaxLink(MaxmcpCarrierClient())`) and the workstation's Library catalog."""
+    from .world import open_guard
+
+    link = None
+    if config.mode == "carrier":
+        from .maxlink.carrier import CarrierMaxLink
+        from .maxlink.carrier_client import MaxmcpCarrierClient
+
+        link = CarrierMaxLink(MaxmcpCarrierClient())
+    kernel = open_guard(config, clock=SystemClock(), max_link=link)
+    if config.mode == "carrier":
+        from .library.catalog_world import catalog_for
+
+        catalog_for(kernel)
+
+    def close() -> None:
+        if link is not None:
+            link.close()
+        from .library.catalog_world import CATALOG
+
+        catalog_close = getattr(kernel.runtime.get(CATALOG), "close", None)
+        if callable(catalog_close):
+            catalog_close()
+
+    return kernel, close
+
+
 def serve(args: argparse.Namespace) -> int:
     from .server.app import ServerContext, bind_loopback, create_app, make_server
-    from .world import open_guard
 
     config = GuardConfig(data_dir=args.data_dir or default_data_dir(), mode=args.mode)
     config.data_dir.mkdir(parents=True, exist_ok=True)
@@ -136,7 +169,7 @@ def serve(args: argparse.Namespace) -> int:
     config.put_max_on_path()
     registry.load_handlers(config.contract_dir)
     registry.check(config.mode, config.contract_dir)
-    kernel = open_guard(config, clock=SystemClock())
+    kernel, close = open_served_guard(config)
 
     ctx = ServerContext(
         mode=config.mode,
@@ -166,6 +199,7 @@ def serve(args: argparse.Namespace) -> int:
         current = read_json(config.guard_json, None)
         if isinstance(current, dict) and current.get("pid") == os.getpid():
             config.guard_json.unlink(missing_ok=True)
+        close()
         log.info("stopped")
     return 0
 
@@ -198,7 +232,7 @@ def _lazy(module_name: str, rest: list[str]) -> int:
     except ModuleNotFoundError as error:
         if error.name != module_name:
             raise
-        print(NOT_BUILT)
+        print(f"This Guard has no {module_name} module.", file=sys.stderr)
         return 1
     return int(module.main(rest) or 0)
 

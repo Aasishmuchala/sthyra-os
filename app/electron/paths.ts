@@ -139,3 +139,67 @@ export function findUv(env: NodeJS.ProcessEnv, home: string, platform: NodeJS.Pl
 export function guardCommand(appRoot: string, uv: string): { file: string; args: string[] } {
   return { file: uv, args: ['run', '--project', join(repoRoot(appRoot), 'guard'), 'python', '-m', 'sthyra_guard'] };
 }
+
+/** How the shell starts its Guard and where it reads the app-internal methods: from the repository, or packaged. */
+export interface GuardLaunch {
+  command: { file: string; args: string[] };
+  env: NodeJS.ProcessEnv;
+  appInternalMethodsFile: string;
+}
+
+export interface LaunchContext {
+  /** `app.isPackaged`: the installed app, whose own files sit inside app.asar. */
+  packaged: boolean;
+  /** `process.resourcesPath`: the installer copies release/guard-bundle/ to <resources>/guard/ (electron-builder.yml). */
+  resourcesPath: string;
+  appRoot: string;
+  platform: NodeJS.Platform;
+  env: NodeJS.ProcessEnv;
+  home: string;
+  exists?: (file: string) => boolean;
+}
+
+/**
+ * From the repository: `uv run --project <repo>/guard`. Packaged: the bundle's own uv and Python 3.13 run the bundle's
+ * Guard sources with its requirements from the bundled wheels, never from the network (docs/windows-packaging.md,
+ * steps 2 and 3). The bundle keeps the repository's layout (guard/src, max/, extensions/, contract/), so the Guard
+ * finds its Extensions and contract beside it as it does in the repository.
+ */
+export function guardLaunch(context: LaunchContext): GuardLaunch {
+  const { packaged, resourcesPath, appRoot, platform, env, home, exists = existsSync } = context;
+  if (!packaged) {
+    return { command: guardCommand(appRoot, findUv(env, home, platform, exists)), env, appInternalMethodsFile: appInternalMethodsFile(appRoot) };
+  }
+  const bundle = join(resourcesPath, 'guard');
+  const windows = platform === 'win32';
+  // [win] T27: the bundled uv.exe and Python 3.13 runtime under <resources>/guard/runtime/, placed on the workstation (packaging step 2).
+  const uv = env.STHYRA_UV && isAbsolute(env.STHYRA_UV) ? env.STHYRA_UV : join(bundle, 'runtime', windows ? 'uv.exe' : 'uv');
+  const python = join(bundle, 'runtime', 'python', windows ? 'python.exe' : join('bin', 'python3'));
+  return {
+    command: {
+      file: uv,
+      // [win] T27: an environment made offline from the wheelhouse (packaging step 3), proved by a first start on the workstation.
+      args: [
+        'run',
+        '--offline',
+        '--no-index',
+        '--find-links',
+        join(bundle, 'wheels'),
+        '--no-project',
+        '--with-requirements',
+        join(bundle, 'requirements-win_amd64.txt'),
+        '--python',
+        python,
+        'python',
+        '-m',
+        'sthyra_guard',
+      ],
+    },
+    env: {
+      ...env,
+      PYTHONPATH: [join(bundle, 'guard', 'src'), join(bundle, 'max')].join(windows ? ';' : ':'),
+      UV_PYTHON_DOWNLOADS: 'never',
+    },
+    appInternalMethodsFile: join(bundle, 'contract', 'guard-app-internal.methods.json'),
+  };
+}

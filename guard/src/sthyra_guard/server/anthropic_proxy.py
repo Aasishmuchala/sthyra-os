@@ -14,9 +14,11 @@ turn's proxy token (`ai.openTurn`, core/ai_turns.py). For each call on `/anthrop
    `anthropic-beta` it drops each value that switches such a reach on (`body_refusal`, `kept_betas`);
 4. reads the studio key from the Guard's key store (`read_for_use("key-anthropic")`): with none stored, 401 "No studio
    key is stored. Add it in Settings.";
-5. asks the spend meter whether the call may go out (`check_call`, on live state): over the cap, or on an archived
-   Project, it answers 403 with `x-should-retry: false`, a refusal the SDK does not retry (it retries 429 and would
-   stall the turn);
+5. asks the spend meter whether the call may go out, and reserves the most it can cost against the Project's cap
+   (`reserve_call`, `most_cost`, on live state): at the cap, when the reservation would take the Project past it
+   with the calls already under way, or on an archived Project, it answers 403 with `x-should-retry: false`, a
+   refusal the SDK does not retry (it retries 429 and would stall the turn). When the call ends, what is left of its
+   reservation is let go and the call's price stays in its turn; a call that fails or is cut off lets it go too;
 6. sends the call to `https://api.anthropic.com` and nowhere else, with only the request headers the API reads and the
    studio key as `x-api-key`; redirects are not followed and no proxy setting of the environment is read;
 7. passes the answer back as it comes, event by event for a stream, and reads `usage` from a JSON answer or from the
@@ -60,7 +62,7 @@ from starlette.routing import Route
 from starlette.types import Receive, Scope, Send
 
 from ..core import ai_turns
-from ..core.ai_turns import CONVERSATION_KEY, PROXY_URL_KEY, Turn, TurnRegistry, turns_for
+from ..core.ai_turns import CONVERSATION_KEY, PROXY_URL_KEY, Hold, Turn, TurnRegistry, most_cost, turns_for
 from ..core.model_prices import call_cost, merge_usage
 from ..errors import GuardError
 from ..jsonio import StrictJsonError, loads
@@ -285,12 +287,15 @@ def event_data(event: bytes) -> dict[str, Any] | None:
 
 # ---------------------------------------------------------------- one call
 class Call:
-    """One call on its way through: its usage so far, priced into its turn as it arrives."""
+    """One call on its way through: its usage so far, priced into its turn as it arrives, out of its reservation."""
 
-    def __init__(self, kernel: GuardKernel, turns: TurnRegistry, turn: Turn, *, priced: bool, sent: dict[str, Any] | None) -> None:
+    def __init__(
+        self, kernel: GuardKernel, turns: TurnRegistry, turn: Turn, *, priced: bool, sent: dict[str, Any] | None, hold: Hold | None = None
+    ) -> None:
         self.kernel = kernel
         self.turns = turns
         self.turn = turn
+        self.hold = hold
         self.priced = priced
         requested = sent.get("model") if sent is not None else None
         # The model the call asked for, priced when the answer names none.
@@ -314,7 +319,7 @@ class Call:
         if delta <= 0:
             return
         self.cost = cost
-        if not self.turns.add_cost(self.turn, delta):
+        if not self.turns.add_cost(self.turn, delta, self.hold):
             self.late += delta
 
     def event(self, event: bytes) -> None:
@@ -338,19 +343,30 @@ class Call:
             self.usage(data.get("usage"), data.get("model"))
 
     def finish(self) -> None:
-        """Once: the call no longer runs, and what it spent after its turn was written is written now."""
+        """Once: the call no longer runs, what is left of its reservation is let go, and what it spent after its turn
+        was written is written now."""
         if self.finished:
             return
         self.finished = True
         self.turns.end(self.turn)
+        if self.hold is not None:
+            self.turns.release(self.hold)
         if self.late > 0:
             threading.Thread(target=self._write_late, name="sthyra-guard-late-spend", daemon=True).start()
 
     def _write_late(self) -> None:
         try:
-            ai_turns.settle_late(self.kernel, self.turn.project_id, self.late)
+            # Under the kernel's lock, as every reservation is made: the late spend is written and its hold let go
+            # together, so a call checked meanwhile counts it once.
+            with self.kernel.lock:
+                ai_turns.settle_late(self.kernel, self.turn.project_id, self.late)
+                if self.hold is not None:
+                    self.turns.drop(self.hold)
         except Exception as error:  # noqa: BLE001 - a thread of its own: the outcome goes to the log, by name only
             log.info("anthropic late spend not written (%s)", type(error).__name__)
+        finally:
+            if self.hold is not None:
+                self.turns.drop(self.hold)
 
     async def stream(self, upstream: httpx2.Response, secret: bytes) -> AsyncIterator[bytes]:
         """The answer's events as they come. If Anthropic breaks off, what came is passed on and counted."""
@@ -391,17 +407,21 @@ class AnthropicProxy:
             self._client_loop = loop
         return self._client
 
-    def _key_and_refusal(self, turn: Turn) -> tuple[str | None, tuple[str, str] | None]:
+    def _key_and_refusal(
+        self, turns: TurnRegistry, turn: Turn, most: Decimal
+    ) -> tuple[str | None, Hold | None, tuple[str, str] | None]:
         """In a worker thread, under the kernel's lock (as `settings.storeKey` runs): the studio key, then whether the
-        spend meter lets the call go out."""
+        spend meter lets the call go out, with its reservation of `most` cents when it does. A key that cannot be sent
+        reserves nothing."""
         with self.kernel.lock:
             key = key_store(self.kernel).read_for_use(CONVERSATION_KEY)
-            if not key:
-                return None, None
+            if not key or not usable_key(key):
+                return key or None, None, None
             try:
-                return key, ai_turns.check_call(self.kernel, turn)
+                hold, refusal = ai_turns.reserve_call(self.kernel, turn, most, turns)
+                return key, hold, refusal
             except GuardError as error:
-                return key, (error.code, error.message)
+                return key, None, (error.code, error.message)
 
     async def handle(self, request: Request) -> Response:
         started = time.monotonic()
@@ -440,28 +460,30 @@ class AnthropicProxy:
             if reach is not None:
                 return error_answer(400, "invalid_request_error", reach)
 
-        key, refusal = await run_in_threadpool(self._key_and_refusal, turn)
+        # The most this call can cost: only a message is priced (counting tokens and listing models cost nothing).
+        most = most_cost(sent, len(body)) if route == "messages" and sent is not None else Decimal(0)
+        key, hold, refusal = await run_in_threadpool(self._key_and_refusal, turns, turn, most)
         if key is None:
             return error_answer(401, "authentication_error", NO_KEY)
         if not usable_key(key):
             return error_answer(401, "authentication_error", KEY_UNUSABLE)
         if refusal is not None:
             return error_answer(403, "permission_error", refusal[1])
-        secret = key.encode("ascii")
-
-        client = self.client()
-        query = request.url.query
-        url = f"{self.upstream}/{path}" + (f"?{query}" if query else "")
-        outgoing = client.build_request(
-            request.method,
-            url,
-            headers=forwarded_headers(request.headers, key),
-            content=body if request.method == "POST" else None,
-        )
+        # From here the call holds its reservation: every way out finishes the call, which lets it go.
         turns.begin(turn)
-        call = Call(self.kernel, turns, turn, priced=False, sent=sent)
+        call = Call(self.kernel, turns, turn, priced=False, sent=sent, hold=hold)
         handed_on = False
         try:
+            secret = key.encode("ascii")
+            client = self.client()
+            query = request.url.query
+            url = f"{self.upstream}/{path}" + (f"?{query}" if query else "")
+            outgoing = client.build_request(
+                request.method,
+                url,
+                headers=forwarded_headers(request.headers, key),
+                content=body if request.method == "POST" else None,
+            )
             try:
                 upstream = await client.send(outgoing, stream=True)
             except httpx2.HTTPError:
@@ -471,8 +493,9 @@ class AnthropicProxy:
                 turns.add_call(turn)
             headers = answer_headers(upstream.headers)
             if "text/event-stream" in upstream.headers.get("content-type", "").lower():
+                streamed = ProxiedStream(call, upstream, secret, status_code=upstream.status_code, headers=headers)
                 handed_on = True
-                return ProxiedStream(call, upstream, secret, status_code=upstream.status_code, headers=headers)
+                return streamed
             try:
                 data = await self._answer(upstream)
             except httpx2.HTTPError:

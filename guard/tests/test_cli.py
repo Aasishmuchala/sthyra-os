@@ -140,11 +140,11 @@ def test_print_app_secret_path(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("command", "module"), [("claude-code-command", "sthyra_guard.cli_claude"), ("approval-url", "sthyra_guard.cli_approval")])
-def test_later_commands_say_not_built_yet(tmp_path: Path, command: str, module: str) -> None:
+def test_commands_with_their_own_module_have_it(tmp_path: Path, command: str, module: str) -> None:
     if importlib.util.find_spec(module) is not None:
-        pytest.skip(f"{module} is built")
+        return
     out = subprocess.run([sys.executable, "-m", "sthyra_guard", command, "--data-dir", str(tmp_path)], capture_output=True, text=True)
-    assert out.returncode == 1 and out.stdout.strip() == "Not built yet."
+    assert out.returncode == 1 and out.stderr.strip() == f"This Guard has no {module} module."
 
 
 def test_the_test_upstream_needs_the_environment(tmp_path: Path) -> None:

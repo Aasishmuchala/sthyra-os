@@ -12,6 +12,9 @@ Departures from the sample:
 - Listeners called after a decision cannot make it fail: an error in one is logged (its kind only) and the others
   are still called.
 - Accepting a Quote counts this month's spend first, as every other spend check does.
+- (T29 review) Approve and Reverse claim the Change (`applying`) before the kernel lock is first let go, so a second
+  decision on it meets a refusal; a Reverse that fails partway is judged by reading its targets again; a Change a
+  stopped Guard left `applying` is settled when the Guard starts (core/apply.py).
 """
 
 from __future__ import annotations
@@ -21,15 +24,20 @@ from typing import TYPE_CHECKING, Any
 
 from ..errors import GuardError
 from ..kernel import locked_targets
-from ..registry import rpc
+from ..registry import LOAD_ORDER, on_load, rpc
 from .apply import (
     _call,
     _extension_usable,
     apply_change,
+    back_state,
+    claim,
     gone_reason,
+    mark_sent,
     missing_targets,
+    release,
     resolve_unconfirmed,
     same_value,
+    settle_left_applying,
     value_of,
     write_back,
 )
@@ -212,37 +220,68 @@ def decisions_approve(k: GuardKernel, change_id: Any, opts: Any = None) -> Any:
             )
 
         steps = STRICT_APPLY_STEP_LABELS if change["strictest"] else APPLY_STEP_LABELS
-        for step, label in enumerate(steps):
-            change["state"] = "applying"
-            change["applyProgress"] = {"step": step + 1, "of": len(steps), "label": label}
-            k.sync_tasks(change)
-            if step == 0:
-                k.touch(project_id, change_activity_text(change))
-                notify_safely(k, change)
-            k.store.emit(["changes", "conversation", "tasks", "history"], project_id)
-            k.wait(k.apply_step_ms)
-
-        # The apply waited: everything checked at approval is checked again on live state before anything is written.
-        # On failure the Change goes back to waiting for a decision and nothing is written.
+        # Claimed before the first wait lets the lock go: a second Approve or a Reject meets a refusal from here on.
+        claim(k, change)
         try:
-            check_before_write(k, change, person, session_id)
-            # The before values the Change Record keeps are the ones in the scene just before the write.
-            change["items"] = k.live_items(change)
-            if change["strictest"]:
-                run_free_script(k, change, session_id=session_id)
-            else:
-                apply_change(k, change, session_id=session_id)
-        except Exception as error:
-            guard_error = error if isinstance(error, GuardError) else GuardError("invalid-state", NOT_WRITTEN)
-            if not isinstance(error, GuardError):
-                log.warning("A write failed in the Guard (%s).", type(error).__name__)
-            if isinstance(guard_error.details, dict) and guard_error.details.get("unconfirmed") and change["state"] == "applying":
-                # 3ds Max went away mid-write: whether it was written is settled when it is back.
-                k.store.emit(["changes", "conversation", "tasks", "history", "session", "max"], project_id)
-                notify_safely(k, change)
+            for step, label in enumerate(steps):
+                change["state"] = "applying"
+                change["applyProgress"] = {"step": step + 1, "of": len(steps), "label": label}
+                k.sync_tasks(change)
+                if step == 0:
+                    k.touch(project_id, change_activity_text(change))
+                    notify_safely(k, change)
+                k.store.emit(["changes", "conversation", "tasks", "history"], project_id)
+                k.wait(k.apply_step_ms)
+
+            # The apply waited: everything checked at approval is checked again on live state before anything is
+            # written. On failure the Change goes back to waiting for a decision and nothing is written.
+            try:
+                check_before_write(k, change, person, session_id)
+                # The before values the Change Record keeps are the ones in the scene just before the write.
+                change["items"] = k.live_items(change)
+                if change["strictest"]:
+                    # A Free Script reads the scene itself: from here on it may have run if the Guard stops.
+                    mark_sent(k, change, None)
+                    run_free_script(k, change, session_id=session_id)
+                else:
+                    apply_change(k, change, session_id=session_id)
+            except Exception as error:
+                guard_error = error if isinstance(error, GuardError) else GuardError("invalid-state", NOT_WRITTEN)
+                if not isinstance(error, GuardError):
+                    log.warning("A write failed in the Guard (%s).", type(error).__name__)
+                details = guard_error.details if isinstance(guard_error.details, dict) else {}
+                if details.get("unconfirmed") and change["state"] == "applying":
+                    # 3ds Max went away mid-write: whether it was written is settled when it is back.
+                    k.store.emit(["changes", "conversation", "tasks", "history", "session", "max"], project_id)
+                    notify_safely(k, change)
+                    raise guard_error from None
+                if details.get("written") and change["state"] == "awaiting-verdict":
+                    # A re-check failed after the write and undo did not take it back: the write stands, so the
+                    # Change is not put back; it waits for Keep or Reverse, or the Recovery Point the error offers.
+                    if change.get("recordId"):
+                        k.store.append_history(
+                            {
+                                "projectId": project_id,
+                                "kind": "change-record",
+                                "summary": f"Change Record {change['recordId']} written: {change['title']}.",
+                                "person": person["name"],
+                                "role": change["role"],
+                                "level": "change",
+                                "changeId": change["id"],
+                            }
+                        )
+                    k.sync_tasks(change)
+                    k.touch(project_id, change_activity_text(change))
+                    k.store.emit(["changes", "conversation", "history", "tasks", "max", "recovery", "locked-set", "scene"], project_id)
+                    notify_safely(k, change)
+                    raise guard_error from None
+                if change["state"] != "applying":
+                    # Decided on while it was written, which the claim does not allow: that decision stands.
+                    raise guard_error from None
+                _put_back(k, change, guard_error.message)
                 raise guard_error from None
-            _put_back(k, change, guard_error.message)
-            raise guard_error from None
+        finally:
+            release(k, change)
 
         if change["strictest"]:
             prune_points(k, project_id)
@@ -311,6 +350,8 @@ def decisions_approve(k: GuardKernel, change_id: Any, opts: Any = None) -> Any:
 @rpc("decisions.reject")
 def decisions_reject(k: GuardKernel, change_id: Any, note: Any = None) -> Any:
     def run() -> Any:
+        # A Change a stopped Guard left applying is settled first, once 3ds Max answers.
+        resolve_unconfirmed(k)
         change = k.change(change_id)
         if change["state"] != "awaiting-approval":
             k.fail("invalid-state", f"{change['id']} is not waiting for a decision.")
@@ -343,6 +384,7 @@ def decisions_reject(k: GuardKernel, change_id: Any, note: Any = None) -> Any:
 @rpc("decisions.keep")
 def decisions_keep(k: GuardKernel, change_id: Any) -> Any:
     def run() -> Any:
+        resolve_unconfirmed(k)
         change = k.change(change_id)
         if change["state"] != "awaiting-verdict":
             k.fail("invalid-state", f"{change['id']} is not waiting for Keep or Reverse.")
@@ -447,14 +489,44 @@ def decisions_reverse(k: GuardKernel, change_id: Any, opts: Any = None) -> Any:
         locked = locked_targets(k, change)
         if locked:
             k.fail("locked-set", locked_set_reason(locked), {"objectNames": locked})
-        differing = list(dict.fromkeys(_changed_again(k, change, record)))
-        if differing and _option(opts, "confirmDiffering") is not True:
-            k.fail("objects-differ", f"{', '.join(differing)} changed again since this Change.", {"objectNames": differing})
-        write_back(k, change, record)
+        # Claimed before the lock is first let go: Keep, another Reverse or a restore meets a refusal until it is done.
+        was_state, was_progress = change["state"], change.get("applyProgress")
+        claim(k, change, reverse=True)
+        try:
+            differing = list(dict.fromkeys(_changed_again(k, change, record)))
+            if differing and _option(opts, "confirmDiffering") is not True:
+                k.fail("objects-differ", f"{', '.join(differing)} changed again since this Change.", {"objectNames": differing})
+            # What the targets hold before the first write: a Reverse that fails partway is judged against it.
+            before = back_state(k, change, record)
+            if before is None:
+                k.fail("max-unavailable", "3ds Max did not answer when the targets were read. Nothing was sent.")
+            mark_sent(k, change, before)
+            write_back(k, change, record, before)
+        except BaseException as error:
+            change["state"], change["applyProgress"] = was_state, was_progress
+            release(k, change)
+            if isinstance(error, GuardError) and isinstance(error.details, dict) and error.details.get("differs"):
+                # Undo did not put the scene back: what differs goes into History, and the person is told.
+                k.store.append_history(
+                    {
+                        "projectId": project_id,
+                        "kind": "refusal",
+                        "summary": error.message,
+                        "person": k.person()["name"],
+                        "role": change["role"],
+                        "level": "change",
+                        "changeId": change["id"],
+                    }
+                )
+                k.say(project_id, {"kind": "guard"}, [{"type": "notice", "tone": "warning", "text": error.message}])
+                k.store.emit(["changes", "conversation", "history", "max", "scene"], project_id)
+            raise
         person = k.person()
         change["state"] = "reversed"
+        change["applyProgress"] = was_progress
         change["reversedVia"] = "change-record"
         change["verdictAt"] = k.now()
+        release(k, change)
         k.store.append_history(
             {
                 "projectId": project_id,
@@ -589,6 +661,14 @@ def decisions_decline_quote(k: GuardKernel, quote_id: Any) -> Any:
         return quote
 
     return k.reply(run)
+
+
+# ---------------------------------------------------------------- at load
+@on_load(max(LOAD_ORDER.values()) + 10)
+def settle_on_load(k: GuardKernel) -> None:
+    """A Change a Guard that stopped left `applying` is settled when this one starts, once every area and listener is
+    loaded (core/apply.py `settle_left_applying`)."""
+    settle_left_applying(k)
 
 
 __all__ = ["check_before_write", "notify_quote_safely", "notify_safely"]

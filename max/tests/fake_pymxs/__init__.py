@@ -239,6 +239,10 @@ class Runtime:
         self._log("select", [n.name for n in nodes])
         self.selection = list(nodes)
 
+    def clearSelection(self) -> None:
+        self._log("clearSelection")
+        self.selection = []
+
     def mergeMaxFile(self, path: str, *options: str) -> bool:
         self._log("mergeMaxFile", path, *options)
         for node in self.merge_result:

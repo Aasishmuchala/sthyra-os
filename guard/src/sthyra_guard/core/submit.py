@@ -20,19 +20,22 @@ What real infrastructure changes:
   the request may have done something, so the Guard does not say it did nothing.
 - `picture.generate` from the AI side takes its price from the Connector's price list in the Guard's tables (see
   quotes.py); an area's paid step (`k.quote`) brings the price from its own table, as in the sample.
-- Applying under a Standing Approval is core/apply.py's (T18). Until it exists, a request covered by one answers
-  "Not built yet.".
+- Applying under a Standing Approval is core/apply.py's. When 3ds Max goes away mid-write the Change stays
+  `applying` until 3ds Max is back (core/apply.py settles it then), so nothing is put back and History waits too.
+  The write claims the Change (`applying`) before the kernel lock is first let go, so a Reject or an Approve meanwhile
+  is refused; a write a re-check no longer allows that undo did not take back stands, and is not put back.
+- An AI `scene.save-as-version` refuses a file name already on disk beside the open scene: it never writes over a
+  file (the person's save numbers past taken names, areas/scene_versions.py).
 """
 
 from __future__ import annotations
 
-import importlib
 import re
 import secrets
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from ..errors import GuardError, not_built
+from ..errors import GuardError
 from ..registry import LOAD_ORDER, on_load, rpc
 from ..storage import safe_name
 from .max_area import call_max, error_code, interrupt, not_free_reason, read_selection
@@ -531,7 +534,11 @@ def _save_as_path(ctx: _Context) -> str:
         name = f"{base}_saved"
     if not name.lower().endswith(".max"):
         name = f"{name}.max"
-    return f"{folder}{separator}{name}"
+    path = f"{folder}{separator}{name}"
+    # A version never writes over a file: a name already on disk beside the open scene is refused.
+    if Path(path).exists():
+        raise _Refused("unknown-property", f"{name} is already on disk beside the open scene, so no version was saved. Ask again with another name.")
+    return path
 
 
 def _run_add(ctx: _Context) -> None:
@@ -568,14 +575,11 @@ def _run_add(ctx: _Context) -> None:
 
 
 # ---------------------------------------------------------------- the submit path
-def _apply_change() -> Callable[..., Any] | None:
-    try:
-        module = importlib.import_module("sthyra_guard.core.apply")
-    except ModuleNotFoundError as error:
-        if error.name == "sthyra_guard.core.apply":
-            return None
-        raise
-    return getattr(module, "apply_change", None)
+def _apply_change() -> Callable[..., Any]:
+    # core/apply.py imports from this module, so it is imported when first needed.
+    from .apply import apply_change
+
+    return apply_change
 
 
 def submit(k: GuardKernel, request: dict[str, Any], *, from_ai: bool = False) -> dict[str, Any]:
@@ -807,8 +811,6 @@ def submit(k: GuardKernel, request: dict[str, Any], *, from_ai: bool = False) ->
             None,
         )
     apply_change = _apply_change() if standing is not None and change["standingApproval"]["eligible"] else None
-    if standing is not None and change["standingApproval"]["eligible"] and apply_change is None:
-        raise not_built()
     state["changes"].append(change)
 
     if standing is not None and apply_change is not None:
@@ -816,10 +818,56 @@ def submit(k: GuardKernel, request: dict[str, Any], *, from_ai: bool = False) ->
         change["decidedBy"] = standing["grantedBy"]
         change["decidedAt"] = k.now()
         # The write is one step. If it fails, nothing stays written, the Change waits for a person, History says so,
-        # and the caller is told exactly that: a Change exists and was not applied.
+        # and the caller is told exactly that: a Change exists and was not applied. apply_change claims the Change
+        # (`applying`) before the lock is first let go, so a Reject or an Approve meanwhile meets a refusal.
         try:
             apply_change(k, change)
         except Exception as error:
+            details = error.details if isinstance(error, GuardError) and isinstance(error.details, dict) else {}
+            if details.get("unconfirmed") and change["state"] == "applying":
+                # 3ds Max went away mid-write: whether it was written is settled when it is back (core/apply.py). The
+                # Change is not put back and History says nothing until then.
+                k.add_task_for(change)
+                k.touch(project["id"], change_activity_text(change))
+                store.emit(["changes", "conversation", "tasks", "history", "session", "max"], project["id"])
+                k.notify_change(change)
+                raise
+            if details.get("written") and change["state"] == "awaiting-verdict":
+                # A re-check failed after the write and undo did not take it back: it was applied under the Standing
+                # Approval and stands, so it is not put back. The error says what to do.
+                granted = standing["grantedBy"]["name"]
+                store.append_history(
+                    {
+                        "projectId": project["id"],
+                        "kind": "approval",
+                        "summary": f"Applied {change['id']} under the Standing Approval for {CHANGE_KIND_LABELS[kind]} on "
+                        f"{standing['group']['name']}: {js_string(change['title'])}.",
+                        "person": granted,
+                        "role": change["role"],
+                        "level": "change",
+                        "changeId": change["id"],
+                    }
+                )
+                if change.get("recordId"):
+                    store.append_history(
+                        {
+                            "projectId": project["id"],
+                            "kind": "change-record",
+                            "summary": f"Change Record {js_string(change['recordId'])} written: {js_string(change['title'])}.",
+                            "person": granted,
+                            "role": change["role"],
+                            "level": "change",
+                            "changeId": change["id"],
+                        }
+                    )
+                k.add_task_for(change)
+                k.touch(project["id"], change_activity_text(change))
+                store.emit(["changes", "conversation", "history", "tasks", "scene"], project["id"])
+                k.notify_change(change)
+                raise
+            if change["state"] != "awaiting-approval":
+                # Decided on while it was written, which the claim does not allow: that decision stands.
+                raise
             reason = error.message if isinstance(error, GuardError) else "The Change could not be written, so nothing was changed."
             change["approvalVia"] = None
             change["decidedBy"] = None

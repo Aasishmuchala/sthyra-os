@@ -16,6 +16,11 @@ extraResources:
     filter:
       - "**/*"
 asar: true
+# The conversation's SDK starts its own native program (an optional dependency per platform), which cannot run from
+# inside app.asar.
+# [win] T27: a packaged conversation names the unpacked program (pathToClaudeCodeExecutable under app.asar.unpacked), proved on the workstation.
+asarUnpack:
+  - node_modules/@anthropic-ai/claude-agent-sdk-*/**
 # Never signed or published from here.
 publish: null
 win:

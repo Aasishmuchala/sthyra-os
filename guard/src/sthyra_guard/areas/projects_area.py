@@ -15,8 +15,6 @@ What real infrastructure changes:
   No file is copied. In stand-in and test modes the copy keeps the original's folder text, as the sample does.
 - An archived Project refuses rename, setting, cap, link and unlink with `project-archived` (the plan's archive rule:
   every write except bring back, duplicate, end session, detach and cancel a render). The sample allowed them.
-- While the Guard's decline of a Quote is not built, an update that must decline Quotes answers "Not built yet."
-  rather than leave waiting a Quote the Project's new setting forbids.
 - Linked folders and Desk as last read stay in the area's own file (the state files' one write path), not in
   project.json, which holds the Project as the screens read it.
 """
@@ -29,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..adapters.desk import DeskUnreachable, desk_for, desk_read
 from ..core.text import SETTING_LABELS, js_string, js_to_fixed, js_trim
-from ..errors import NOT_BUILT, GuardError
+from ..errors import GuardError
 from ..jsonio import is_number
 from ..registry import LOAD_ORDER, on_load, rpc
 
@@ -217,10 +215,9 @@ def update(k: GuardKernel, project_id: Any, input: Any) -> Any:
     for quote_id in to_decline:
         try:
             k.guard().decisions.declineQuote(quote_id)
-        except GuardError as error:
-            if error.message == NOT_BUILT:
-                raise
+        except GuardError:
             # Already decided by a person in the meantime: nothing to decline.
+            pass
     return k.guard().projects.get(project_id)
 
 

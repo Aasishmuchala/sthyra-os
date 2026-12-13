@@ -14,7 +14,6 @@ What real infrastructure changes:
 - With the carrier the area starts incomplete: a first start is a new Seat. The key step follows the key store there
   (core/settings.py), so no key is marked missing here.
 - About gives this Guard's own version, its real data folder and which bridge it reaches 3ds Max through.
-- While the Library's `folders` is not built, the folders step counts the folders the Library area holds.
 """
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 
 from .. import __version__
 from ..core.text import format_count, js_round, js_trim
-from ..errors import NOT_BUILT, GuardError
 from ..registry import LOAD_ORDER, on_load, rpc
 
 if TYPE_CHECKING:
@@ -106,11 +104,6 @@ def _current_seat(k: GuardKernel) -> dict[str, Any] | None:
 def _library_folders(k: GuardKernel) -> int:
     try:
         return len(k.guard().library.folders())
-    except GuardError as error:
-        if error.message == NOT_BUILT:
-            held = (k.state["areas"].get("librarySources") or {}).get("folders")
-            return len(held) if isinstance(held, list) else 0
-        return 0
     except Exception:
         # Set-up still answers when the Library does not.
         return 0

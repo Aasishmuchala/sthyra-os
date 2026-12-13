@@ -19,7 +19,8 @@ What real infrastructure changes:
 
 Departures: a session-start point that 3ds Max cannot make (the window is not free) is still listed, so the session
 starts, and restoring it is refused with a plain sentence; any other point that cannot be made refuses the step it
-stands before, and nothing is recorded. The preview's time is the Guard's local time.
+stands before, and nothing is recorded. The preview's time is the Guard's local time. A Reverse holds its Change
+`applying` while it writes (core/apply.py `claim`), so a restore or a new point waits for it, with its own sentence.
 """
 
 from __future__ import annotations
@@ -90,7 +91,17 @@ def refuse_while_applying(k: GuardKernel, project_id: str, what: str) -> None:
     _unconfirmed(k, project_id)
     change = applying_change(k, project_id)
     if change:
+        if _reversing(k, change):
+            k.fail("invalid-state", f"{change['id']} is being reversed. Wait until it is reversed before you {what}.")
         k.fail("invalid-state", f"{change['id']} is being applied. Wait until it is applied before you {what}.")
+
+
+def _reversing(k: GuardKernel, change: dict[str, Any]) -> bool:
+    """Whether the Change is `applying` because a Reverse claimed it (core/apply.py `claim`)."""
+    from .apply import UNCONFIRMED
+
+    entry = (k.state["areas"].get(UNCONFIRMED) or {}).get(change["id"])
+    return isinstance(entry, dict) and entry.get("reverse") is True
 
 
 def require_same_scene(k: GuardKernel, project_id: str, record_name: str, scene_file_name: str) -> None:

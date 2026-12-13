@@ -7,6 +7,8 @@ HTTP against a fake Anthropic, is tests/server/test_anthropic_proxy.py. No key h
 
 from __future__ import annotations
 
+import json
+import threading
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -25,11 +27,14 @@ from sthyra_guard.core.ai_turns import (
     RUNTIME_KEY,
     TurnRegistry,
     check_call,
+    most_cost,
+    reserve_call,
     settle_late,
     turns_for,
 )
 from sthyra_guard.core.model_prices import (
     DEAREST,
+    LONG_PROMPT_PRICES,
     LONG_PROMPT_TOKENS,
     PRICES,
     call_cost,
@@ -273,6 +278,179 @@ def test_check_call_counts_spend_written_since_the_turn_opened(served: GuardKern
     run_calls(served, other["turnId"], "60")
     call(served, "ai.closeTurn", other["turnId"])
     assert check_call(served, turn)[0] == "cap-exceeded"  # type: ignore[index]
+
+
+# ---------------------------------------------------------------- reservations: calls in flight hold their most
+def test_a_reservation_is_held_until_its_call_ends_and_refuses_what_would_pass_the_cap(served: GuardKernel) -> None:
+    call(served, "settings.setProjectCap", "cedar", 100)
+    opened = call(served, "ai.openTurn", "cedar")
+    turns = turns_for(served)
+    turn = turns.get(opened["turnId"])
+    assert turn is not None
+    first, refusal = reserve_call(served, turn, Decimal("60.5"))
+    assert first is not None and refusal is None
+    assert turns.open_cents("cedar") == 61 and turns.holds("cedar") == 1
+    assert call(served, "ai.openTurn", "cedar")["headroomCents"] == 39
+    # 61 held and 40 more would pass 100: refused, and nothing is held for it.
+    second, refusal = reserve_call(served, turn, Decimal(40))
+    assert second is None and refusal == (
+        "cap-exceeded",
+        "Cedar Row has spent $0.00 of its $1.00 monthly cap, and this call could take it past the cap, so the "
+        "conversation stops here. Raise the cap in Settings to go on.",
+    )
+    assert turns.holds("cedar") == 1
+    third, _ = reserve_call(served, turn, Decimal("39.5"))  # 100 cents together: at the cap, not past it
+    assert third is not None and turns.open_cents("cedar") == 100
+    # At the cap, even a call that costs nothing is refused, as before.
+    assert check_call(served, turn) is not None
+    turns.release(third)
+    assert check_call(served, turn) is None
+    # As the first call is priced, its cost moves out of its reservation into the turn: the count stays the same.
+    assert turns.add_call(turn) and turns.add_cost(turn, Decimal(20), first)
+    assert turn.cost == 20 and first.unspent() == Decimal("40.5") and turns.open_cents("cedar") == 61
+    # A call can cost more than was reserved for it (the reservation is a bound, not a limit): the count follows.
+    assert turns.add_cost(turn, Decimal(50), first) and turns.open_cents("cedar") == 70
+    turns.release(first)
+    assert turns.holds("cedar") == 0 and turns.open_cents("cedar") == 70
+    assert call(served, "ai.closeTurn", opened["turnId"]) == {"costCents": 70}
+
+
+def test_what_a_call_spends_after_its_turn_is_written_stays_held_until_it_is_written(served: GuardKernel) -> None:
+    call(served, "settings.setProjectCap", "cedar", 100)
+    opened = call(served, "ai.openTurn", "cedar")
+    turns = turns_for(served)
+    turn = turns.get(opened["turnId"])
+    assert turn is not None
+    hold, _ = reserve_call(served, turn, Decimal(50))
+    assert hold is not None
+    turns.add_call(turn)
+    turns.add_cost(turn, Decimal(10), hold)
+    assert call(served, "ai.closeTurn", opened["turnId"]) == {"costCents": 10}
+    # The turn is written; the call runs on: what it may still spend (40) is held against the cap.
+    assert turns.open_cents("cedar") == 40 and spend_of(served, "cedar")["spendCents"] == 10
+    assert turns.add_cost(turn, Decimal("15.5"), hold) is False
+    assert hold.late == Decimal("15.5") and turns.open_cents("cedar") == 40
+    turns.release(hold)  # ended: what is left goes, what it spent late stays until written
+    assert turns.holds("cedar") == 1 and turns.open_cents("cedar") == 16
+    later = call(served, "ai.openTurn", "cedar")
+    assert later["headroomCents"] == 100 - 10 - 16
+    settle_late(served, "cedar", hold.late)
+    turns.drop(hold)
+    assert turns.holds("cedar") == 0 and turns.open_cents("cedar") == 0
+    assert spend_of(served, "cedar")["spendCents"] == 26
+
+
+def test_calls_checked_at_the_same_moment_are_counted_one_after_the_other(served: GuardKernel) -> None:
+    call(served, "settings.setProjectCap", "cedar", 95)
+    opened = call(served, "ai.openTurn", "cedar")
+    turn = turns_for(served).get(opened["turnId"])
+    assert turn is not None
+    start = threading.Barrier(32)
+    held: list[Any] = []
+
+    def one() -> None:
+        start.wait()
+        hold, _ = reserve_call(served, turn, Decimal(10))
+        if hold is not None:
+            held.append(hold)
+
+    threads = [threading.Thread(target=one) for _ in range(32)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+    assert len(held) == 9 and turns_for(served).open_cents("cedar") == 90
+
+
+def test_reservations_are_kept_in_memory_only(served: GuardKernel) -> None:
+    call(served, "settings.setProjectCap", "cedar", 100)
+    opened = call(served, "ai.openTurn", "cedar")
+    turn = turns_for(served).get(opened["turnId"])
+    assert turn is not None
+    assert reserve_call(served, turn, Decimal(90))[0] is not None
+    served.persist()
+    again = load_guard(served.config, clock=FixedClock.at(NOW), options={"now": NOW})
+    again.runtime[URL_KEY] = lambda: MCP_BASE
+    again.runtime[PROXY_URL_KEY] = lambda: PROXY_BASE
+    # A Guard that starts again holds nothing for the calls of the one that stopped.
+    assert turns_for(again).holds("cedar") == 0
+    assert call(again, "ai.openTurn", "cedar")["headroomCents"] == 100
+
+
+# ---------------------------------------------------------------- the most a call can cost
+def body_of(**fields: Any) -> tuple[dict[str, Any], int]:
+    sent = {"model": "claude-sonnet-5-5", "max_tokens": 1000, "messages": [{"role": "user", "content": "Make the counter oak."}], **fields}
+    return sent, len(json.dumps(sent).encode())
+
+
+def test_the_most_a_call_can_cost_is_its_prompt_bound_and_max_tokens_at_the_dearest_prices() -> None:
+    sent, size = body_of()
+    sonnet = PRICES["claude-sonnet-5-5"]
+    # Its input at the dearest kind of input (the 1-hour cache write), its output at the output price.
+    assert sonnet.cache_write_1h == max(sonnet.input, sonnet.cache_write_5m, sonnet.cache_write_1h, sonnet.cache_read)
+    expected = ((size + ai_turns.PROMPT_FRAME_TOKENS) * sonnet.cache_write_1h + 1000 * sonnet.output) / Decimal(1_000_000)
+    assert most_cost(sent, size) == expected
+    # At least the price of any usage within its bounds, however the prompt is cached.
+    tokens_in = size + ai_turns.PROMPT_FRAME_TOKENS
+    for usage in ({"input": tokens_in}, {"cache_write": tokens_in}, {"cache_write_1h": tokens_in}, {"cache_read": tokens_in}):
+        assert call_cost({**usage, "output": 1000}, "claude-sonnet-5-5") <= most_cost(sent, size)
+
+
+def test_the_most_counts_the_long_prompt_price_and_an_unknown_model_at_the_dearest() -> None:
+    sent, size = body_of(model="claude-haiku-5-5")
+    long = LONG_PROMPT_PRICES["claude-haiku-5-5"]
+    assert most_cost(sent, size) == ((size + ai_turns.PROMPT_FRAME_TOKENS) * long.cache_write_1h + 1000 * long.output) / Decimal(1_000_000)
+    for model in ("claude-future-9", None, 7):
+        sent, size = body_of(model=model)
+        expected = ((size + ai_turns.PROMPT_FRAME_TOKENS) * DEAREST.cache_write_1h + 1000 * DEAREST.output) / Decimal(1_000_000)
+        assert DEAREST.cache_write_1h >= DEAREST.input and most_cost(sent, size) == expected
+
+
+def test_the_most_without_a_usable_max_tokens_and_with_a_larger_thinking_budget() -> None:
+    sonnet = PRICES["claude-sonnet-5-5"]
+    for max_tokens in (None, 0, -5, True, "64000", 2.5):
+        sent, size = body_of(max_tokens=max_tokens)
+        expected = ((size + ai_turns.PROMPT_FRAME_TOKENS) * sonnet.cache_write_1h + ai_turns.OUTPUT_TOKENS_MOST * sonnet.output) / Decimal(1_000_000)
+        assert most_cost(sent, size) == expected, max_tokens
+    sent, size = body_of(thinking={"type": "enabled", "budget_tokens": 30_000})
+    assert most_cost(sent, size) == ((size + ai_turns.PROMPT_FRAME_TOKENS) * sonnet.cache_write_1h + 30_000 * sonnet.output) / Decimal(1_000_000)
+
+
+def test_a_picture_counts_its_most_tokens_in_place_of_its_data() -> None:
+    sonnet = PRICES["claude-sonnet-5-5"]
+    data = "A" * 400_000
+    picture = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}}
+    messages = [
+        {"role": "user", "content": [{"type": "text", "text": "Look."}, picture]},
+        {"role": "assistant", "content": [{"type": "tool_use", "id": "t1", "name": "mcp__guard-coordinator__guard_submit", "input": {"action": "viewport.grab"}}]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": [{"type": "text", "text": "{}"}, picture]}]},
+    ]
+    sent, size = body_of(messages=messages)
+    tokens_in = size - 2 * len(data) + ai_turns.PROMPT_FRAME_TOKENS + 2 * ai_turns.PICTURE_TOKENS_MOST
+    assert most_cost(sent, size) == (tokens_in * sonnet.cache_write_1h + 1000 * sonnet.output) / Decimal(1_000_000)
+    # Something shaped like a picture outside a message's blocks (a tool's input) is text the model reads.
+    shaped = [{"role": "assistant", "content": [{"type": "tool_use", "id": "t2", "name": "x", "input": picture}]}]
+    sent, size = body_of(messages=shaped)
+    assert most_cost(sent, size) == ((size + ai_turns.PROMPT_FRAME_TOKENS) * sonnet.cache_write_1h + 1000 * sonnet.output) / Decimal(1_000_000)
+
+
+def test_a_block_whose_content_is_not_in_the_body_counts_the_largest_prompt() -> None:
+    sonnet = PRICES["claude-sonnet-5-5"]
+    plain, size = body_of()
+    base = most_cost(plain, size)
+    outside = ai_turns.PROMPT_TOKENS_MOST * sonnet.cache_write_1h / Decimal(1_000_000)
+    blocks = [
+        {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "JVBERi0x"}},
+        {"type": "document", "source": {"type": "url", "url": "https://example.invalid/a.pdf"}},
+        {"type": "document", "source": {"type": "file", "file_id": "file_1"}},
+    ]
+    for block in blocks:
+        sent, size = body_of(messages=[{"role": "user", "content": [block]}])
+        assert most_cost(sent, size) > outside
+    # Plain text in a document is in the body, and is counted by its bytes.
+    text = {"type": "document", "source": {"type": "text", "media_type": "text/plain", "data": "Oak."}}
+    sent, size = body_of(messages=[{"role": "user", "content": [text]}])
+    assert base < most_cost(sent, size) < outside
 
 
 # ---------------------------------------------------------------- turns that are never closed

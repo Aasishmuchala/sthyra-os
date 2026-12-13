@@ -6,7 +6,7 @@
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.support.json --noEmit && tsc -p electron/conversation/tsconfig.json",
     "build": "vite build",
     "test": "vitest run",
     "test:parity": "vitest run --config vitest.parity.config.ts --maxWorkers=2",

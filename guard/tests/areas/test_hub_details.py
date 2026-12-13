@@ -182,3 +182,40 @@ def test_needs_and_keys_written_in_extension_json(k: GuardKernel, tmp_path: Path
 )
 def test_versions_compare_number_by_number(found: str, wanted: str, met: bool) -> None:
     assert at_least(found, wanted) is met
+
+
+# ---------------------------------------------------------------- the full Extension list
+SAMPLE_SIX = ["matforge", "maxslim", "maxoptimizer", "maxrescue", "maxgaffer", "maxdirector"]
+
+
+def test_test_worlds_keep_the_samples_list(k: GuardKernel) -> None:
+    assert [e["id"] for e in call(k, "hub.extensions")] == SAMPLE_SIX
+
+
+def test_the_stand_in_list_takes_in_the_installed_extension_and_keeps_the_six_as_they_are(tmp_path: Path, contract_dir: Path) -> None:
+    sample = create_world(GuardConfig(data_dir=tmp_path / "test", mode="test", contract_dir=contract_dir), clock=FixedClock.at(NOW), options={"now": NOW})
+    config = GuardConfig(data_dir=tmp_path / "standin", mode="stand-in", contract_dir=contract_dir)
+    k = create_world(config, clock=FixedClock.at(NOW), options={"now": NOW})
+    listed = call(k, "hub.extensions")
+    assert [e["id"] for e in listed] == [*SAMPLE_SIX, "sample"]
+    assert listed[:6] == call(sample, "hub.extensions")
+    added = listed[6]
+    assert (added["name"], added["enabled"]) == ("Sthyra Sample", False)
+    assert [c["id"] for c in added["commands"]] == ["count-by-layer", "add-marker", "prefix-names"]
+    # Switched on, it stays on after a restart.
+    call(k, "hub.setExtensionEnabled", "sample", True)
+    k.persist()
+    again = load_guard(config, clock=FixedClock.at(NOW), options={"now": NOW})
+    assert next(e for e in call(again, "hub.extensions") if e["id"] == "sample")["enabled"] is True
+    assert [e["id"] for e in call(again, "hub.extensions")] == [*SAMPLE_SIX, "sample"]
+
+
+def test_with_the_carrier_only_installed_extensions_are_taken_in(tmp_path: Path, contract_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    standin_only = tmp_path / "max"
+    (standin_only / "sthyra_max" / "standin" / "extensions").mkdir(parents=True)
+    config = GuardConfig(data_dir=tmp_path / "carrier", mode="carrier", contract_dir=contract_dir, max_dir=standin_only)
+    from sthyra_guard.world import open_guard
+
+    k = open_guard(config, clock=FixedClock.at(NOW), options={})
+    ids = [e["id"] for e in call(k, "hub.extensions")]
+    assert ids[-1] == "sample" and ids.count("sample") == 1

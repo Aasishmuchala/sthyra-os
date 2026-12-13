@@ -193,6 +193,45 @@ def test_3ds_max_gone_mid_write_interrupts_the_session_and_settles_when_it_is_ba
     assert "chg-0147" not in k.state["areas"].get("unconfirmedApplies", {})
 
 
+@pytest.mark.parametrize("does_work", [True, False])
+def test_3ds_max_gone_mid_write_under_a_standing_approval_puts_nothing_back_until_it_is_back(k: GuardKernel, does_work: bool) -> None:
+    call(k, "decisions.approve", "chg-0147", {"standingApproval": True})
+    link = k.max_link
+    k.max_link = GoneMidWrite(link, "material.assign", does_work=does_work)  # type: ignore[assignment]
+    request = {
+        "projectId": "veranza",
+        "role": "material",
+        "requestKind": "typed-action",
+        "action": "material.assign",
+        "objectIds": WALL,
+        "groupName": "West facade cladding",
+        "values": {"material": "Travertine_Veranza_02_Warm"},
+    }
+    error = rejected(k, "tools.submit", request)
+    assert error.code == "max-unavailable"
+    assert error.details and error.details.get("unconfirmed") is True
+    change_id = error.details["changeId"]
+    change = k.change(change_id)
+    assert change["state"] == "applying"
+    assert change["approvalVia"] == "standing-approval"
+    # Not put back: whether it was written is not known, so History says nothing about it yet.
+    assert not any(e.get("changeId") == change_id and e["kind"] in ("refusal", "approval", "change-record") for e in history(k))
+    assert change_id in k.state["areas"]["unconfirmedApplies"]
+    assert any(t["link"] == {"kind": "change", "id": change_id} and t["state"] == "running" for t in k.state["tasks"])
+
+    standin(k).set_running(True)
+    call(k, "session.resume", "veranza")
+    change = k.change(change_id)
+    if does_work:
+        assert change["state"] == "awaiting-verdict"
+        assert materials(k) == ["Travertine_Veranza_02_Warm"] * 3
+    else:
+        assert change["state"] == "awaiting-approval"
+        assert materials(k) == NEW_WALL
+        assert any(e.get("changeId") == change_id and e["kind"] == "refusal" and "nothing was written" in e["summary"] for e in history(k))
+    assert change_id not in k.state["areas"].get("unconfirmedApplies", {})
+
+
 # ---------------------------------------------------------------- one approval at a time
 def test_a_second_approval_while_the_change_applies_is_refused(config: GuardConfig) -> None:
     k = make(config, step_ms=150)

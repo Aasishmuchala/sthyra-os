@@ -9,19 +9,14 @@ Departures from conversation.ts, because the Guard runs with the carrier too:
   run only in stand-in and test modes. With the carrier every Project has the three plain suggested requests (Looks
   the Guard runs through `k.submit`), and free text is answered "The conversation needs the studio key. Add it in
   Settings." before anything is written: with a key, the app's conversation loop takes free text, not the Guard.
-- While a scripted request of the sample world (contract/sample-world.json, `registered`) is not registered yet by
-  the module that makes it, `sampleRequests` for its Project and a `send` naming it answer `not_built()`, as the
-  method that would run it does. Once every one of them is registered, this check never stops a call.
 """
 
 from __future__ import annotations
 
 import copy
-import threading
-from pathlib import Path
 from typing import Any
 
-from ..errors import UNDEFINED, GuardError, not_built
+from ..errors import UNDEFINED, GuardError
 from ..registry import rpc
 from .rules import plan_step_status
 from .scenarios import SCENARIOS
@@ -90,45 +85,6 @@ def registered_for(k: Any, project_id: str) -> list[dict[str, Any]]:
     if not _scripted(k):
         return []
     return [r for r in k.registered if _field(r["request"], "projectId") == project_id]
-
-
-# ---------------------------------------------------------------- the sample world's scripted requests not yet registered
-_world_lock = threading.Lock()
-_world_registered: dict[tuple[str, int, int], list[dict[str, Any]]] = {}
-
-
-def _world_requests(contract_dir: Path) -> list[dict[str, Any]]:
-    """`registered` of the sample world (C5): every scripted request the sample Guard has, without its function."""
-    from ..world.loader import read_world
-
-    plain = contract_dir / "sample-world.json"
-    path = plain if plain.is_file() else contract_dir / "sample-world.json.gz"
-    try:
-        stat = path.stat()
-    except FileNotFoundError:
-        return []
-    version = (str(path), stat.st_mtime_ns, stat.st_size)
-    with _world_lock:
-        found = _world_registered.get(version)
-    if found is None:
-        found = list(read_world(contract_dir).get("registered") or [])
-        with _world_lock:
-            _world_registered.clear()
-            _world_registered[version] = found
-    return found
-
-
-def _not_registered_yet(k: Any, project_id: str, request_id: str | None = None) -> bool:
-    """A scripted request of the sample world for this Project that no module has registered yet."""
-    if not _scripted(k):
-        return False
-    have = {_field(r["request"], "id") for r in k.registered}
-    for entry in _world_requests(k.config.contract_dir):
-        if entry.get("projectId") != project_id or entry.get("id") in have:
-            continue
-        if request_id is None or entry.get("id") == request_id:
-            return True
-    return False
 
 
 # ---------------------------------------------------------------- reading the conversation
@@ -210,8 +166,6 @@ def send(k: Any, project_id: Any, input: Any) -> Any:
         if scenario is None:
             registered = next((r for r in registered_for(k, project_id) if _field(r["request"], "id") == suggestion_id), None)
         if scenario is None and registered is None:
-            if _not_registered_yet(k, project_id, suggestion_id):
-                raise not_built()
             raise GuardError("not-found", f"There is no suggested request {js_string(suggestion_id)}.")
     if scenario is not None:
         text = scenario["label"]
@@ -300,8 +254,6 @@ def send_message(k: Any, project_id: Any, input: Any) -> Any:
 def sample_requests(k: Any, project_id: Any) -> Any:
     def answer() -> Any:
         k.project(project_id)
-        if _not_registered_yet(k, project_id):
-            raise not_built()
         groups: list[dict[str, Any]] = [
             {
                 "group": "Suggested",

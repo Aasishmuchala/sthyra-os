@@ -10,7 +10,7 @@ for a long wait on 3ds Max; a handler checks again what its decision rests on af
 Departures from kernel.ts, each because real infrastructure replaces sample state:
 - `reply` answers at once: the sample's `latencyMs` is not imitated (`latency_ms` is 0).
 - `wait(ms)` lets the lock go while it sleeps.
-- `submit` and `quote` answer "Not built yet." until `install_submit` and `install_quote` are called.
+- `submit` and `quote` are installed by core/submit.py when the Guard is loaded (`install_submit`, `install_quote`).
 - The scene is read through the Max link for the Project's attached window (`objects.list`, `object.details`),
   merged with the Locked Set file; while 3ds Max cannot be reached, the last scene read stands. `add_objects`
   takes the ids from the counter as the sample does, then hands the objects to `scene_writer` when one is installed.
@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator
 from . import registry
 from .clock import Clock, month_of
 from .config import GuardConfig
-from .errors import GuardError, not_built
+from .errors import GuardError
 from .jsonio import clone, js_string
 from .maxlink.protocol import OBJECTS_PAGE, MaxLink
 from .state import Store
@@ -229,7 +229,11 @@ class GuardKernel:
         return self._clock.describe()
 
     def applying(self) -> bool:
-        return any(c.get("state") == "applying" for c in self.state["changes"])
+        """Whether this process is writing a Change to 3ds Max now (the claims core/apply.py keeps in `apply.live`).
+        A Change left `applying` by a Guard that stopped, or waiting for 3ds Max to come back, is not a write in
+        progress: its entry is on disk, so the Guard may stop and settle it when it starts again."""
+        live = self.runtime.get("apply.live") or set()
+        return any(c.get("state") == "applying" and c.get("id") in live for c in self.state["changes"])
 
     def _seat_id(self) -> str:
         seats = self.state["seats"]
@@ -289,13 +293,13 @@ class GuardKernel:
     def submit(self, request: dict[str, Any]) -> dict[str, Any]:
         """The very path `tools.submit` takes. Call it inside a handler."""
         if self._submit is None:
-            raise not_built()
+            raise RuntimeError("core/submit.py installs the submit path when the Guard is loaded")
         return self._submit(self, request)
 
     def quote(self, input: dict[str, Any]) -> dict[str, Any]:
         """Builds a Quote under the NDA, Connector and cap rules; `onRan` runs when it is accepted."""
         if self._quote is None:
-            raise not_built()
+            raise RuntimeError("core/submit.py installs the Quote path when the Guard is loaded")
         return self._quote(self, input)
 
     def install_submit(self, hook: SubmitHook) -> None:

@@ -1,11 +1,16 @@
 // The main-process side of `window.sthyra`: IPC handlers that answer only this window's own page, forward allowed
 // methods to the Guard over the wire (app/shared/guardWire.ts) with the app secret, and pass the Guard's events on.
 // The window never reaches `tools.*` (the AI's surface is MCP only) or the app-internal methods (plan C7).
+// In carrier mode, with the studio key stored, free text sent to the conversation goes to the conversation loop
+// (conversation/loop.ts) instead of the Guard; everything else, and every other mode, goes to the Guard.
 
 import { readFileSync } from 'node:fs';
 import { createWireTransport, type WireTransport, type WireTransportOptions } from '../shared/guardWire.js';
 import type { GuardDescription, GuardProcessState, WireReply } from '../src/guard/bridge.js';
-import type { GuardEvent } from '../src/guard/types.js';
+import { GuardError, type AttachmentInput, type GuardEvent } from '../src/guard/types.js';
+import { STOPPED } from './conversation/blocks.js';
+import type { ConversationGuard } from './conversation/types.js';
+import { conversationGuardOver } from './conversationGuard.js';
 import type { GuardFlag } from './paths.js';
 
 /** IPC channel names. preload.cts repeats them (a sandboxed preload cannot import); a test keeps the two equal. */
@@ -27,6 +32,9 @@ export const APP_INTERNAL_METHODS: readonly string[] = [
   'conversation.sdkSession',
   'conversation.setSdkSession',
 ];
+
+/** The studio key the conversation loop needs (C8): with it stored, carrier mode sends free text to the loop. */
+export const CONVERSATION_KEY = 'key-anthropic';
 
 const METHOD_NAME = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z][A-Za-z0-9]*$/;
 const NO_SUCH_METHOD: WireReply = { ok: false, error: { code: 'not-found', message: 'The Guard has no such method.' } };
@@ -65,6 +73,13 @@ export interface BridgeOptions {
   send(channel: string, payload: unknown): void;
   showOpenDialog(options: FileDialogOptions): Promise<{ canceled: boolean; filePaths: string[] }>;
   createTransport?(options: WireTransportOptions): WireTransport;
+  /** Carrier mode: makes the conversation loop over a Guard. Absent in sample and stand-in modes. */
+  createConversationLoop?(guard: ConversationGuard): ConversationHookup;
+}
+
+/** The part of the conversation loop the bridge calls (conversation/loop.ts `ConversationLoop`). */
+export interface ConversationHookup {
+  send(projectId: string, input: { text: string; attachments?: AttachmentInput[] }): Promise<void>;
 }
 
 export interface Bridge {
@@ -82,6 +97,23 @@ export function windowMayCall(method: unknown, description: GuardDescription | n
   if (member === 'tools' || member === 'ai') return false;
   if (appInternal.has(method)) return false;
   return !!description && description.methods.includes(method);
+}
+
+/**
+ * Whether `conversation.send` goes to the conversation loop: free text (no scripted `suggestionId`), in carrier mode,
+ * with the studio key present in `settings.get().keys`. In sample and stand-in modes the Guard answers, whose world's
+ * keys are only shown.
+ */
+export function sendGoesToLoop(mode: GuardFlag, input: unknown, keys: unknown): boolean {
+  if (mode !== 'carrier' || !isRecord(input)) return false;
+  if (typeof input.suggestionId === 'string' && input.suggestionId !== '') return false;
+  return Array.isArray(keys) && keys.some((key) => isRecord(key) && key.id === CONVERSATION_KEY && key.present === true);
+}
+
+/** The loop's own answer to the window, as the Guard would give it: a refusal keeps its code and sentence. */
+function loopReply(error: unknown): WireReply {
+  if (error instanceof GuardError) return { ok: false, error: { code: error.code, message: error.message, details: error.details } };
+  return { ok: false, error: { code: 'invalid-state', message: STOPPED } };
 }
 
 /** The description the window builds its Guard from: only what it may call. */
@@ -139,7 +171,12 @@ export function createBridge(options: BridgeOptions): Bridge {
   const { mode, ipc, isTrustedSender, guard, appInternalMethods, send, showOpenDialog } = options;
   const makeTransport = options.createTransport ?? createWireTransport;
 
-  let current: { key: string; transport: WireTransport; description: Promise<GuardDescription> | null } | null = null;
+  let current: {
+    key: string;
+    transport: WireTransport;
+    description: Promise<GuardDescription> | null;
+    loop: ConversationHookup | null;
+  } | null = null;
   let stopEvents: (() => void) | null = null;
 
   function transportFor(endpoint: { baseUrl: string; secret: string }) {
@@ -149,6 +186,7 @@ export function createBridge(options: BridgeOptions): Bridge {
         key,
         transport: makeTransport({ baseUrl: endpoint.baseUrl, headers: { authorization: `Bearer ${endpoint.secret}` } }),
         description: null,
+        loop: null,
       };
     }
     return current;
@@ -161,7 +199,27 @@ export function createBridge(options: BridgeOptions): Bridge {
       if (current === entry) entry.description = null;
       throw error;
     });
-    return { transport: entry.transport, description: await entry.description };
+    return { entry, transport: entry.transport, description: await entry.description };
+  }
+
+  /** Carrier mode, studio key stored, free text: the loop runs the turn. Null when the Guard answers instead. */
+  async function loopFor(entry: NonNullable<typeof current>, args: unknown[]): Promise<ConversationHookup | null> {
+    if (mode !== 'carrier' || !options.createConversationLoop) return null;
+    const [projectId, input] = args;
+    if (typeof projectId !== 'string' || !isRecord(input)) return null;
+    // An empty message is the Guard's to refuse, in its own words.
+    const text = typeof input.text === 'string' ? input.text.trim() : '';
+    if (!text && !(Array.isArray(input.attachments) && input.attachments.length > 0)) return null;
+    let keys: unknown = null;
+    try {
+      const settings = await entry.transport.invoke('settings.get', []);
+      keys = settings.ok && isRecord(settings.value) ? settings.value.keys : null;
+    } catch {
+      return null;
+    }
+    if (!sendGoesToLoop(mode, input, keys)) return null;
+    entry.loop ??= options.createConversationLoop(conversationGuardOver((method, methodArgs) => entry.transport.invoke(method, methodArgs)));
+    return entry.loop;
   }
 
   function refuseStranger(event: SenderEvent) {
@@ -185,6 +243,21 @@ export function createBridge(options: BridgeOptions): Bridge {
       return { ok: false, error: { code: 'invalid-state', message: 'The Guard is not running. Wait for it to start again.' } };
     }
     if (!windowMayCall(method, connection.description, appInternalMethods)) return NO_SUCH_METHOD;
+    if (method === 'conversation.send') {
+      const loop = await loopFor(connection.entry, args);
+      if (loop) {
+        const input = args[1] as { text?: unknown; attachments?: unknown };
+        try {
+          await loop.send(args[0] as string, {
+            text: typeof input.text === 'string' ? input.text : '',
+            attachments: Array.isArray(input.attachments) ? (input.attachments as AttachmentInput[]) : [],
+          });
+          return { ok: true };
+        } catch (error) {
+          return loopReply(error);
+        }
+      }
+    }
     try {
       return await connection.transport.invoke(method, args);
     } catch {

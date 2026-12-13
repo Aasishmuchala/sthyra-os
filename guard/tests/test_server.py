@@ -13,6 +13,7 @@ from typing import Any, Iterator
 import pytest
 
 from sthyra_guard import registry
+from sthyra_guard.areas._stubs import NOT_BUILT, not_built_handler
 from sthyra_guard.clock import FixedClock
 from sthyra_guard.config import GuardConfig
 from sthyra_guard.errors import UNDEFINED
@@ -268,9 +269,9 @@ def test_worlds_are_made_used_and_deleted(test_server: ServerThread) -> None:
     with registry.overriding("projects.list", lambda k: k.reply(lambda: [p["id"] for p in k.state["projects"]])):
         status, _, body = request(port, "POST", "/rpc/projects.list", body={"args": []}, headers=headers)
     assert (status, json.loads(body)) == (200, {"ok": True, "value": ["veranza", "alder", "birchfield", "cedar"]})
-    with registry.overriding("tools.submit", registry.not_built_handler):
+    with registry.overriding("tools.submit", not_built_handler):
         status, _, body = request(port, "POST", "/rpc/tools.submit", body={"args": [{}]}, headers=headers)
-    assert (status, json.loads(body)["error"]["message"]) == (400, "Not built yet.")
+    assert (status, json.loads(body)["error"]["message"]) == (400, NOT_BUILT)
     assert request(port, "POST", "/rpc/projects.list", body={"args": []})[0] == 400
     assert request(port, "POST", "/rpc/projects.list", body={"args": []}, headers={"X-Sthyra-World": "w-9999"})[0] == 404
     assert request(port, "DELETE", f"/_test/worlds/{world_id}")[0] == 200

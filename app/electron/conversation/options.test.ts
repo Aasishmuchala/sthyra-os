@@ -1,10 +1,24 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { coordinatorPrompt, rolePrompt } from './context.js';
-import { buildQueryOptions, canUseTool } from './options.js';
-import type { QueryFn, RoleSetting, SdkQuery, SessionBriefing, Settings, TurnInput } from './types.js';
+import {
+  NOT_A_ROLE,
+  NOT_HERE,
+  NOT_IN_BACKGROUND,
+  NOT_ITS_MODEL,
+  buildQueryOptions,
+  canUseToolFor,
+  conversationFolders,
+  handOverHook,
+  handOverRefusal,
+  makeConversationFolders,
+  roleModels,
+  type RoleModels,
+} from './options.js';
+import type { CanUseTool, QueryFn, QueryOptions, RoleSetting, SdkQuery, SessionBriefing, Settings, TurnInput } from './types.js';
 
 // The sample Guard follows the bundler's module rules (imports without extensions), which this folder's nodenext
 // typecheck does not read, so it is loaded by address and typed here by what the test uses.
@@ -65,8 +79,11 @@ const route = (r: string) => ({
   headers: { Authorization: `Bearer role-token-${r}` },
   alwaysLoad: true,
 });
-const ask = (name: string, input: Record<string, unknown> = {}) =>
-  canUseTool(name, input, { signal: new AbortController().signal, toolUseID: 'tu-1', requestId: 'rq-1' });
+// The sample Guard's Settings give Material and Technical the sonnet model (checked below).
+const MODELS: RoleModels = { material: 'sonnet', technical: 'sonnet' };
+const askOf = (decide: CanUseTool) => (name: string, input: Record<string, unknown> = {}) =>
+  decide(name, input, { signal: new AbortController().signal, toolUseID: 'tu-1', requestId: 'rq-1' });
+const ask = askOf(canUseToolFor(MODELS));
 
 describe('buildQueryOptions', () => {
   it('golden: a first turn on veranza', async () => {
@@ -97,7 +114,9 @@ describe('buildQueryOptions', () => {
         },
       },
       allowedTools: ['mcp__guard-coordinator__guard_submit', 'mcp__guard-coordinator__guard_check_decision', 'Agent'],
-      canUseTool,
+      // Made for this turn from its Settings; what they decide is checked below.
+      canUseTool: expect.any(Function),
+      hooks: { PreToolUse: [{ matcher: 'Agent', hooks: [expect.any(Function)], onFailure: 'block' }] },
       permissionMode: 'default',
       model: 'opus',
       systemPrompt: coordinatorPrompt(turn.briefing, role(settings, 'coordinator'), '2026-12-09'),
@@ -107,11 +126,13 @@ describe('buildQueryOptions', () => {
       cwd: '/data/conversation',
       env: {
         PATH: '/usr/bin:/bin',
-        HOME: '/home/meera',
+        HOME: '/data/conversation/home',
         ANTHROPIC_BASE_URL: 'http://127.0.0.1:4555/anthropic/turn-1',
         ANTHROPIC_API_KEY: 'proxy-token-1',
         CLAUDE_CONFIG_DIR: '/data/conversation',
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+        CLAUDE_CODE_STARTUP_FAILURE_RESULTS: '1',
+        CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1',
         DISABLE_TELEMETRY: '1',
         DISABLE_ERROR_REPORTING: '1',
         DISABLE_AUTOUPDATER: '1',
@@ -147,14 +168,16 @@ describe('buildQueryOptions', () => {
     expect(JSON.stringify(options.mcpServers)).not.toContain('role-token-technical');
   });
 
-  it("the environment holds no other variable: nothing of the workstation's but PATH and HOME", async () => {
+  it("the environment holds no other variable: nothing of the workstation's but PATH, and a home folder of the SDK's own", async () => {
     const { turn, settings } = await fixture();
     const env = buildQueryOptions(turn, settings).env!;
     expect(Object.keys(env).sort()).toEqual(
       [
         'ANTHROPIC_API_KEY',
         'ANTHROPIC_BASE_URL',
+        'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS',
         'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC',
+        'CLAUDE_CODE_STARTUP_FAILURE_RESULTS',
         'CLAUDE_CONFIG_DIR',
         'DISABLE_AUTOUPDATER',
         'DISABLE_ERROR_REPORTING',
@@ -164,21 +187,48 @@ describe('buildQueryOptions', () => {
       ].sort(),
     );
     expect(env.ANTHROPIC_API_KEY).toBe('proxy-token-1');
-    expect(Object.values(env)).not.toContain('from-the-workstation');
+    expect(env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS).toBe('1');
+    // The home folder is inside the Guard's data folder, never the person's.
+    expect(env.HOME).toBe(join('/data', 'conversation', 'home'));
+    for (const theirs of ['from-the-workstation', '/home/meera', 'C:\\Profiles\\meera']) expect(Object.values(env)).not.toContain(theirs);
   });
 
-  it('on Windows the home folder is USERPROFILE, and HOME is not passed', async () => {
+  it("on Windows the home folders are USERPROFILE, LOCALAPPDATA and APPDATA, all the SDK's own; HOME is not passed", async () => {
     const { turn, settings } = await fixture();
     const env = buildQueryOptions({ ...turn, host: { ...turn.host, platform: 'win32' } }, settings).env!;
-    expect(env.USERPROFILE).toBe('C:\\Profiles\\meera');
+    const home = join('/data', 'conversation', 'home');
+    expect(env.USERPROFILE).toBe(home);
+    expect(env.LOCALAPPDATA).toBe(join(home, 'AppData', 'Local'));
+    expect(env.APPDATA).toBe(join(home, 'AppData', 'Roaming'));
     expect(env).not.toHaveProperty('HOME');
+    expect(env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS).toBe('1');
+    expect(Object.keys(env)).toHaveLength(13);
+    for (const theirs of ['/home/meera', 'C:\\Profiles\\meera']) expect(Object.values(env)).not.toContain(theirs);
   });
 
-  it('a variable the workstation lacks is left out, not passed empty', async () => {
+  it('a variable the workstation lacks is left out, not passed empty; the home folder is always the SDK\'s own', async () => {
     const { turn, settings } = await fixture({ host: { platform: 'darwin', env: {} } });
     const env = buildQueryOptions(turn, settings).env!;
     expect(env).not.toHaveProperty('PATH');
-    expect(env).not.toHaveProperty('HOME');
+    expect(env.HOME).toBe(join('/data', 'conversation', 'home'));
+  });
+
+  it('the folders the SDK process is pointed at are listed, and made where missing', async () => {
+    expect(conversationFolders('/data', 'darwin')).toEqual(['/data/conversation', '/data/conversation/home']);
+    expect(conversationFolders('/data', 'win32')).toEqual([
+      '/data/conversation',
+      '/data/conversation/home',
+      '/data/conversation/home/AppData/Local',
+      '/data/conversation/home/AppData/Roaming',
+    ]);
+    const dataDir = mkdtempSync(join(tmpdir(), 'sthyra-options-'));
+    try {
+      await makeConversationFolders(dataDir, 'win32');
+      await makeConversationFolders(dataDir, 'win32');
+      for (const folder of conversationFolders(dataDir, 'win32')) expect(statSync(folder).isDirectory()).toBe(true);
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   });
 
   it('a later turn resumes the SDK session the Guard holds', async () => {
@@ -199,6 +249,30 @@ describe('buildQueryOptions', () => {
     expect((options.mcpServers!['guard-coordinator'] as { url: string }).url).toBe('http://127.0.0.1:4555/mcp/role/coordinator');
   });
 
+  it("the turn's hook and canUseTool hold each Role to the model its Settings give it", async () => {
+    const { turn, settings } = await fixture();
+    expect(roleModels(settings)).toEqual(MODELS);
+    const changed: Settings = { ...settings, roles: settings.roles.map((r) => (r.role === 'material' ? { ...r, model: 'fable' } : r)) };
+    expect(roleModels(changed)).toEqual({ material: 'fable', technical: 'sonnet' });
+    const options = buildQueryOptions(turn, changed);
+    const hook = options.hooks!.PreToolUse![0].hooks[0];
+    const handTo = (toolInput: unknown) => hook(hookInput(toolInput), 'tu-1', { signal: new AbortController().signal });
+    const askTurn = askOf(options.canUseTool!);
+    expect(await handTo({ description: 'd', prompt: 'p', subagent_type: 'material', model: 'fable' })).toEqual({});
+    expect(await handTo({ description: 'd', prompt: 'p', subagent_type: 'technical', model: 'sonnet' })).toEqual({});
+    expect(await handTo({ description: 'd', prompt: 'p', subagent_type: 'material', model: 'sonnet' })).toEqual(refusedWith(NOT_ITS_MODEL));
+    expect(await handTo({ description: 'd', prompt: 'p', subagent_type: 'technical', model: 'fable' })).toEqual(refusedWith(NOT_ITS_MODEL));
+    expect(await handTo({ description: 'd', prompt: 'p', subagent_type: 'technical', run_in_background: true })).toEqual(refusedWith(NOT_IN_BACKGROUND));
+    expect(await askTurn('Agent', { description: 'd', prompt: 'p', subagent_type: 'material', model: 'fable' })).toEqual({ behavior: 'allow' });
+    expect(await askTurn('Agent', { description: 'd', prompt: 'p', subagent_type: 'material', model: 'opus' })).toEqual({ behavior: 'deny', message: NOT_ITS_MODEL });
+    expect(await askTurn('Agent', { description: 'd', prompt: 'p', subagent_type: 'technical', run_in_background: true })).toEqual({
+      behavior: 'deny',
+      message: NOT_IN_BACKGROUND,
+    });
+    expect(await askTurn('mcp__guard-material__guard_submit')).toEqual({ behavior: 'allow' });
+    expect(await askTurn('Bash')).toEqual({ behavior: 'deny', message: "Sthyra OS gives each Role only the Guard's two tools." });
+  });
+
   it('a missing Role setting stops the turn before anything starts', async () => {
     const { turn, settings } = await fixture();
     expect(() => buildQueryOptions(turn, { ...settings, roles: settings.roles.filter((r) => r.role !== 'technical') })).toThrow(
@@ -216,17 +290,116 @@ describe('canUseTool', () => {
     }
   });
 
-  it('allows handing work to Material or Technical only', async () => {
+  it('allows handing work to Material or Technical only, on this workstation (the hook\'s rule, as a second line)', async () => {
     expect(await ask('Agent', { description: 'Assign', prompt: 'p', subagent_type: 'material' })).toEqual({ behavior: 'allow' });
     expect(await ask('Agent', { description: 'Check', prompt: 'p', subagent_type: 'technical' })).toEqual({ behavior: 'allow' });
-    for (const input of [{ subagent_type: 'general-purpose' }, { subagent_type: 'coordinator' }, {}]) {
-      expect((await ask('Agent', input))?.behavior).toBe('deny');
+    for (const input of [{ subagent_type: 'general-purpose' }, { subagent_type: 'coordinator' }, { subagent_type: 'fork' }, {}]) {
+      expect(await ask('Agent', input)).toEqual({ behavior: 'deny', message: NOT_A_ROLE });
     }
+    expect(await ask('Agent', { subagent_type: 'material', isolation: 'remote' })).toEqual({ behavior: 'deny', message: NOT_HERE });
+    expect(await ask('Agent', { subagent_type: 'material', model: 'sonnet' })).toEqual({ behavior: 'allow' });
+    expect(await ask('Agent', { subagent_type: 'material', model: 'opus' })).toEqual({ behavior: 'deny', message: NOT_ITS_MODEL });
+    expect(await ask('Agent', { subagent_type: 'technical', run_in_background: true })).toEqual({ behavior: 'deny', message: NOT_IN_BACKGROUND });
+    expect(await ask('Agent', { subagent_type: 'technical', run_in_background: false })).toEqual({ behavior: 'allow' });
   });
 
   it('denies every other tool', async () => {
     for (const name of ['Bash', 'Read', 'Write', 'Edit', 'WebFetch', 'WebSearch', 'PowerShell', 'Skill', 'mcp__guard-coordinator__guard_approve', 'mcp__elsewhere__guard_submit']) {
       expect(await ask(name)).toEqual({ behavior: 'deny', message: "Sthyra OS gives each Role only the Guard's two tools." });
     }
+  });
+});
+
+// ---------- the hook before every hand-over ----------
+
+// The SDK's hook input, read from its options as options.ts reads its hook types.
+type HookInput = Parameters<NonNullable<NonNullable<QueryOptions['hooks']>['PreToolUse']>[number]['hooks'][number]>[0];
+function hookInput(toolInput: unknown): HookInput {
+  return { hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: toolInput, tool_use_id: 'tu-1', session_id: 's', transcript_path: '/t', cwd: '/data/conversation' };
+}
+const hand = (toolInput: unknown) => handOverHook(MODELS)(hookInput(toolInput), 'tu-1', { signal: new AbortController().signal });
+const refusedWith = (reason: string) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } });
+
+describe('handOverHook', () => {
+  it('lets a hand-over to Material or Technical go, with no decision of its own (the permission rules follow)', async () => {
+    for (const to of ['material', 'technical']) {
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to })).toEqual({});
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, run_in_background: false })).toEqual({});
+      expect(handOverRefusal({ subagent_type: to })).toBeNull();
+    }
+  });
+
+  it("refuses every other type: the SDK's own helpers, a fork, the Coordinator, an unknown one, a missing one", async () => {
+    const others: unknown[] = ['general-purpose', 'Explore', 'Plan', 'claude', 'statusline-setup', 'fork', 'coordinator', 'Material', 'material ', 'somebody-else', '', 7, null, ['material']];
+    for (const to of others) {
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to })).toEqual(refusedWith(NOT_A_ROLE));
+    }
+    expect(await hand({ description: 'd', prompt: 'p' })).toEqual(refusedWith(NOT_A_ROLE));
+    for (const input of [null, 'material', ['material'], undefined]) expect(await hand(input)).toEqual(refusedWith(NOT_A_ROLE));
+  });
+
+  it('refuses any isolation, even on a hand-over to Material or Technical', async () => {
+    for (const to of ['material', 'technical', 'general-purpose']) {
+      for (const isolation of ['worktree', 'remote', 'elsewhere', '', null, false]) {
+        expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, isolation })).toEqual(refusedWith(NOT_HERE));
+      }
+    }
+  });
+
+  it("refuses a model other than the Role's own setting; none, or its own, may go", async () => {
+    for (const to of ['material', 'technical']) {
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, model: 'sonnet' })).toEqual({});
+      for (const model of ['opus', 'fable', 'haiku', 'Sonnet', 'sonnet ', 'claude-sonnet-5-5', 'inherit', '', null, 7, false, ['sonnet']]) {
+        expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, model })).toEqual(refusedWith(NOT_ITS_MODEL));
+      }
+    }
+    // Where no setting is known for the Role, any model named is refused; none is fine.
+    expect(handOverRefusal({ subagent_type: 'material', model: 'sonnet' })).toBe(NOT_ITS_MODEL);
+    expect(handOverRefusal({ subagent_type: 'material', model: 'sonnet' }, { technical: 'sonnet' })).toBe(NOT_ITS_MODEL);
+    expect(handOverRefusal({ subagent_type: 'material' }, {})).toBeNull();
+    expect(handOverRefusal({ subagent_type: 'material', model: 'fable' }, { material: 'fable' })).toBeNull();
+  });
+
+  it('refuses a background run; false, or nothing, may go', async () => {
+    for (const to of ['material', 'technical']) {
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, run_in_background: true })).toEqual(refusedWith(NOT_IN_BACKGROUND));
+      for (const value of ['true', 'false', 1, 0, null, {}]) {
+        expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, run_in_background: value })).toEqual(refusedWith(NOT_IN_BACKGROUND));
+      }
+      expect(await hand({ description: 'd', prompt: 'p', subagent_type: to, run_in_background: false, model: 'sonnet' })).toEqual({});
+    }
+  });
+
+  it('keeps the allow-list and the isolation refusal first, whatever model or background is asked for', async () => {
+    expect(await hand({ description: 'd', prompt: 'p', subagent_type: 'general-purpose', model: 'sonnet' })).toEqual(refusedWith(NOT_A_ROLE));
+    expect(await hand({ description: 'd', prompt: 'p', subagent_type: 'fork', run_in_background: false })).toEqual(refusedWith(NOT_A_ROLE));
+    expect(await hand({ description: 'd', prompt: 'p', subagent_type: 'material', model: 'opus', isolation: 'remote' })).toEqual(refusedWith(NOT_HERE));
+    expect(await hand({ description: 'd', prompt: 'p', subagent_type: 'technical', run_in_background: true, isolation: 'worktree' })).toEqual(refusedWith(NOT_HERE));
+  });
+
+  it('refuses whatever is not a call about to be made (it is never asked for one, so it says no)', async () => {
+    const other = await handOverHook(MODELS)(
+      { hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_input: { subagent_type: 'material' }, tool_response: {}, tool_use_id: 'tu-1', session_id: 's', transcript_path: '/t', cwd: '/c' },
+      'tu-1',
+      { signal: new AbortController().signal },
+    );
+    expect(other).toEqual(refusedWith(NOT_A_ROLE));
+  });
+
+  it('the refusals use no banned word', () => {
+    for (const text of [NOT_A_ROLE, NOT_HERE, NOT_ITS_MODEL, NOT_IN_BACKGROUND]) expect(text).not.toMatch(/\bagents?\b|\busers?\b|\bplugins?\b|\bbots?\b/i);
+  });
+});
+
+// T29 review, minor 1: a hand-over to a Role could name its own model (and a background run), so the Coordinator
+// could run the Material or Technical Role on a model other than the one set for it in Settings.
+describe('hand-over options the Role setting does not allow', () => {
+  it('refuses a model chosen by the Coordinator', () => {
+    expect(handOverRefusal({ subagent_type: 'material', description: 'd', prompt: 'p', model: 'opus' })).not.toBeNull();
+    expect(handOverRefusal({ subagent_type: 'material', description: 'd', prompt: 'p', model: 'opus' }, MODELS)).toBe(NOT_ITS_MODEL);
+  });
+  it('refuses a background run', () => {
+    expect(handOverRefusal({ subagent_type: 'technical', description: 'd', prompt: 'p', run_in_background: true })).not.toBeNull();
+    expect(handOverRefusal({ subagent_type: 'technical', description: 'd', prompt: 'p', run_in_background: true }, MODELS)).toBe(NOT_IN_BACKGROUND);
   });
 });

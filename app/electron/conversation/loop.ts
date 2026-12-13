@@ -1,12 +1,12 @@
 // The conversation loop (architecture 7, ADR-0007). One message from the person is one turn of Anthropic's SDK:
 // the Guard opens the turn (Role tokens, a proxy token, the headroom under the cap), the SDK runs the Coordinator
 // and the Roles it hands work to, and the stream is written back into the chat through the Guard.
-// The turn is always closed, whatever happens, so its tokens are revoked and its spend written.
+// The turn is always closed, whatever happens, so its tokens are revoked and its spend written. When the SDK session
+// stored for the Project can no longer be picked up again, it is cleared and the turn starts afresh, once, with a notice.
 
-import { mkdir } from 'node:fs/promises';
 import { CAP_REACHED, notice, relayToChat } from './blocks.js';
 import { isoDate } from './context.js';
-import { buildQueryOptions, conversationDir } from './options.js';
+import { buildQueryOptions, makeConversationFolders } from './options.js';
 import type {
   AttachmentInput,
   ChatBlock,
@@ -15,9 +15,14 @@ import type {
   LoopInput,
   OpenTurn,
   QueryFn,
+  SDKMessage,
   SessionBriefing,
   Settings,
 } from './types.js';
+
+/** The SDK's startup failure for a stored session it cannot find (sdk.d.ts `SDKStartupFailureReason`). */
+export const RESUME_NOT_FOUND = 'resume_target_not_found';
+export const STARTED_AFRESH = 'The earlier conversation of this Project could not be picked up again, so this request starts a new one.';
 
 export interface ConversationLoopDeps {
   guard: ConversationGuard;
@@ -54,6 +59,31 @@ function personBlocks(text: string, attachments: AttachmentInput[]): ChatBlock[]
   return blocks;
 }
 
+/**
+ * The stream, read until its first message that is not a system one. Null when that message is the result saying the
+ * stored session could not be resumed (nothing of it reached the chat); otherwise the whole stream, from its start.
+ */
+async function unlessResumeFailed(stream: AsyncIterable<SDKMessage>): Promise<AsyncIterable<SDKMessage> | null> {
+  const iterator = stream[Symbol.asyncIterator]();
+  const held: SDKMessage[] = [];
+  let next = await iterator.next();
+  while (!next.done && next.value.type === 'system') {
+    held.push(next.value);
+    next = await iterator.next();
+  }
+  if (!next.done && next.value.type === 'result' && next.value.subtype !== 'success' && next.value.startup_failure_reason === RESUME_NOT_FOUND) {
+    await iterator.return?.();
+    return null;
+  }
+  const first = next;
+  return (async function* () {
+    yield* held;
+    if (first.done) return;
+    yield first.value;
+    for (let more = await iterator.next(); !more.done; more = await iterator.next()) yield more.value;
+  })();
+}
+
 function promptFor(text: string, attachments: AttachmentInput[]): string {
   if (attachments.length === 0) return text;
   const kept = `The artist attached ${attachments.map((a) => a.fileName).join(', ')}. They stay on this workstation and are not shown to you.`;
@@ -83,15 +113,23 @@ export function createConversationLoop(deps: ConversationLoopDeps): Conversation
       await guard.conversation.appendMessage(projectId, { kind: 'guard' }, [notice(CAP_REACHED)]);
       return;
     }
-    const start = await sessionStart(projectId, await guard.conversation.sdkSession(projectId));
-    const options = buildQueryOptions({ open, sdkSession: start.sdkSession, briefing: start.briefing, today: start.today, dataDir, host }, settings);
-    await mkdir(conversationDir(dataDir), { recursive: true });
-    const { sdkSession } = await relayToChat(query({ prompt: promptFor(text, attachments), options }), {
-      projectId,
-      guard,
-      roles: settings.roles,
-      closeTurn,
-    });
+    let start = await sessionStart(projectId, await guard.conversation.sdkSession(projectId));
+    await makeConversationFolders(dataDir, host.platform);
+    const run = (from: SessionStart) =>
+      query({
+        prompt: promptFor(text, attachments),
+        options: buildQueryOptions({ open, sdkSession: from.sdkSession, briefing: from.briefing, today: from.today, dataDir, host }, settings),
+      });
+    let stream = await unlessResumeFailed(run(start));
+    if (stream === null) {
+      // The stored session is gone (its files were cleared, or it was written elsewhere): forget it and start afresh, once.
+      await guard.conversation.setSdkSession(projectId, null);
+      sessions.delete(projectId);
+      await guard.conversation.appendMessage(projectId, { kind: 'guard' }, [{ type: 'notice', tone: 'info', text: STARTED_AFRESH }]);
+      start = await sessionStart(projectId, null);
+      stream = run(start);
+    }
+    const { sdkSession } = await relayToChat(stream, { projectId, guard, roles: settings.roles, closeTurn });
     if (sdkSession) sessions.set(projectId, { ...start, sdkSession });
   }
 

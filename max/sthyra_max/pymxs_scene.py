@@ -217,6 +217,15 @@ class PymxsSceneApi:
         # [box] 4.5: the selection read is the artist's current selection, in Max's order.
         return [str(n.handle) for n in self.rt.selection]
 
+    def select(self, ids: list[str]) -> None:
+        """Selects exactly these objects, for an Extension Command that acts on the selection (`ctx.selected`)."""
+        nodes = self._nodes(ids)
+        # [box] Appendix A point 2: `select` of the nodes found by handle replaces the selection with exactly them, and `clearSelection` empties it.
+        if nodes:
+            self.rt.select(nodes)
+        else:
+            self.rt.clearSelection()
+
     def material_details(self, name: str) -> dict[str, Any]:
         # [box] question 4: maps found through the material's texture slots match what Max's asset tracker lists.
         rt = self.rt

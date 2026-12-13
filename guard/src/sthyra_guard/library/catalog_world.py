@@ -46,6 +46,8 @@ FILED = "filed"
 # The Electron app shows a file the Guard serves under `/media/<path>` by this address (app/electron/mediaProtocol.ts).
 MEDIA_PREFIX = "sthyra-media://guard/"
 RESULTS_KEPT = 500
+# How many of the Library index's items one search answers.
+INDEX_ITEMS_SHOWN = 200
 THUMBNAILS_PER_SEARCH = 24
 MB = 1024 * 1024
 
@@ -98,6 +100,7 @@ class LibraryCatalog(Protocol):
     # Items
     def item_extra(self, k: GuardKernel, item: dict[str, Any]) -> dict[str, Any] | None: ...
     def find_item(self, k: GuardKernel, item_id: str) -> dict[str, Any] | None: ...
+    def search_items(self, k: GuardKernel, text: str | None) -> list[dict[str, Any]]: ...
     def write_note(self, k: GuardKernel, item: dict[str, Any], note: dict[str, Any]) -> None: ...
     def own_picture_matches(self, k: GuardKernel, file_name: str) -> list[tuple[dict[str, Any], float]]: ...
     def asset_file(self, k: GuardKernel, item: dict[str, Any]) -> Path | None: ...
@@ -650,6 +653,10 @@ class WorldCatalog:
     def find_item(self, k: GuardKernel, item_id: str) -> dict[str, Any] | None:
         return None
 
+    def search_items(self, k: GuardKernel, text: str | None) -> list[dict[str, Any]]:
+        # The sample world's Library is the Guard's own list: no index beside it.
+        return []
+
     def write_note(self, k: GuardKernel, item: dict[str, Any], note: dict[str, Any]) -> None:
         return None
 
@@ -760,6 +767,11 @@ class WorkstationCatalog:
 
             self._index = IndexCatalog(self.config.library_dir, clock=self.clock)
         return self._index
+
+    def close(self) -> None:
+        """When the Guard stops: the Library index's database is closed, if it was opened."""
+        if self._index is not None:
+            self._index.close()
 
     def holding(self, k: GuardKernel) -> HoldingFolder:
         return self._holding
@@ -1018,6 +1030,19 @@ class WorkstationCatalog:
     def find_item(self, k: GuardKernel, item_id: str) -> dict[str, Any] | None:
         row = self._index_row(item_id) if isinstance(item_id, str) else None
         return self._view(k, row) if row else None
+
+    def search_items(self, k: GuardKernel, text: str | None) -> list[dict[str, Any]]:
+        """The Library index's items: those matching the words, or the most recently changed when there are none.
+        An item the Guard filed answers as its own Library item."""
+        rows = self.index.search(text, limit=INDEX_ITEMS_SHOWN) if text else self.index.recent(INDEX_ITEMS_SHOWN)
+        out: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for row in rows:
+            view = self._view(k, row)
+            if view["id"] not in seen:
+                seen.add(view["id"])
+                out.append(view)
+        return out
 
     def write_note(self, k: GuardKernel, item: dict[str, Any], note: dict[str, Any]) -> None:
         """A Licence Note written for a file the index holds is kept in the index (never written into a linked folder)."""

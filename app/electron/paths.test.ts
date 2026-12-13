@@ -2,7 +2,7 @@
 // under test imports nothing from the window.
 
 import { join } from 'node:path';
-import { findUv, guardCommand, parseShellOptions, ShellOptionError, type ShellContext } from './paths';
+import { findUv, guardCommand, guardLaunch, parseShellOptions, ShellOptionError, type ShellContext } from './paths';
 
 const MAC: ShellContext = { platform: 'darwin', env: {}, home: '/Users/seat', cwd: '/work/app', appRoot: '/repo/app' };
 
@@ -68,5 +68,66 @@ describe('the Guard command', () => {
     expect(findUv({ PATH: '/bin' }, '/Users/seat', 'darwin', exists)).toBe('/Users/seat/.local/bin/uv');
     expect(findUv({ PATH: '/bin', STHYRA_UV: '/tools/uv' }, '/Users/seat', 'darwin', exists)).toBe('/tools/uv');
     expect(findUv({ PATH: '' }, '/nowhere', 'darwin', () => false)).toBe('uv');
+  });
+});
+
+describe('where the Guard is started from', () => {
+  it('from the repository: uv run --project <repo>/guard, the environment as it is, the contract beside guard/', () => {
+    const env = { PATH: '/opt/homebrew/bin' };
+    expect(
+      guardLaunch({ packaged: false, resourcesPath: '/unused', appRoot: '/repo/app', platform: 'darwin', env, home: MAC.home, exists: (f) => f === '/opt/homebrew/bin/uv' }),
+    ).toEqual({
+      command: { file: '/opt/homebrew/bin/uv', args: ['run', '--project', join('/repo', 'guard'), 'python', '-m', 'sthyra_guard'] },
+      env,
+      appInternalMethodsFile: join('/repo', 'contract', 'guard-app-internal.methods.json'),
+    });
+  });
+
+  it("packaged: the bundle's uv and Python run its Guard offline from its wheels; the contract is the bundle's", () => {
+    const resources = join('/Program Files', 'Sthyra OS', 'resources');
+    const bundle = join(resources, 'guard');
+    const launch = guardLaunch({
+      packaged: true,
+      resourcesPath: resources,
+      appRoot: join(resources, 'app.asar'),
+      platform: 'win32',
+      env: { PATH: 'C:\\Windows', LOCALAPPDATA: 'C:\\Local' },
+      home: 'D:\\seat',
+      exists: () => true,
+    });
+    expect(launch.command).toEqual({
+      file: join(bundle, 'runtime', 'uv.exe'),
+      args: [
+        'run',
+        '--offline',
+        '--no-index',
+        '--find-links',
+        join(bundle, 'wheels'),
+        '--no-project',
+        '--with-requirements',
+        join(bundle, 'requirements-win_amd64.txt'),
+        '--python',
+        join(bundle, 'runtime', 'python', 'python.exe'),
+        'python',
+        '-m',
+        'sthyra_guard',
+      ],
+    });
+    expect(launch.env).toEqual({
+      PATH: 'C:\\Windows',
+      LOCALAPPDATA: 'C:\\Local',
+      PYTHONPATH: `${join(bundle, 'guard', 'src')};${join(bundle, 'max')}`,
+      UV_PYTHON_DOWNLOADS: 'never',
+    });
+    expect(launch.appInternalMethodsFile).toBe(join(bundle, 'contract', 'guard-app-internal.methods.json'));
+    // Nothing is read from inside app.asar.
+    expect(JSON.stringify(launch)).not.toContain('app.asar');
+  });
+
+  it('packaged: STHYRA_UV names the uv outright; on the Mac the bundle runs bin/python3', () => {
+    const launch = guardLaunch({ packaged: true, resourcesPath: '/App/Resources', appRoot: '/App/Resources/app.asar', platform: 'darwin', env: { STHYRA_UV: '/tools/uv' }, home: MAC.home });
+    expect(launch.command.file).toBe('/tools/uv');
+    expect(launch.command.args).toContain(join('/App/Resources', 'guard', 'runtime', 'python', 'bin', 'python3'));
+    expect(launch.env.PYTHONPATH).toBe(`${join('/App/Resources', 'guard', 'guard', 'src')}:${join('/App/Resources', 'guard', 'max')}`);
   });
 });

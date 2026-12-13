@@ -194,6 +194,18 @@ def test_an_asset_with_no_file_cannot_be_placed_with_the_carrier(station: tuple[
     assert (error.code, error.message) == ("invalid-state", "Olive tree, mature has no file in a linked Library folder, so it cannot be placed.")
 
 
+def test_the_workstations_indexed_files_are_found_by_library_search(station: tuple[GuardKernel, IndexCatalog, Path]) -> None:
+    k, index, _ = station
+    item_id = _indexed(index, "bench")
+    found = call(k, "library.search", {"text": "bench"})
+    assert [i["id"] for i in found] == [item_id]
+    assert found[0]["name"] == "Bench_Teak" and found[0]["kind"] == "asset"
+    everything = [i["id"] for i in call(k, "library.search", {})]
+    assert item_id in everything and len(everything) == len(k.state["library"]) + 1
+    assert item_id not in [i["id"] for i in call(k, "library.search", {"kind": "material"})]
+    assert item_id not in [i["id"] for i in call(k, "library.search", {"sourceClass": "open"})]
+
+
 def test_the_workstation_reads_ones_own_picture_only_from_this_machine(station: tuple[GuardKernel, IndexCatalog, Path]) -> None:
     k, _, _ = station
     assert refused(k, "library.searchByOwnPicture", "photo.jpg").code == "invalid-input"

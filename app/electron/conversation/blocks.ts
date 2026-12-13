@@ -1,6 +1,6 @@
 // The SDK's stream, written into the chat. Text becomes `text` blocks of the Role that wrote it; each result of
 // guard_submit (a RequestOutcome as JSON text) becomes a `look-result`, `change`, `quote` or `refusal`, as the sample
-// Guard's conversation shows them. On the result message the SDK session is saved and the turn closed.
+// Guard's conversation shows them. On a result the SDK session is saved; the turn is closed when the stream ends.
 
 import { DELEGATION_TOOL, GUARD_TOOLS, LOOP_ROLES, WORKING_ROLES, toolName, type GuardToolName } from './options.js';
 import type {
@@ -169,7 +169,7 @@ export interface RelayOptions {
   projectId: string;
   guard: Pick<ConversationGuard, 'conversation'>;
   roles: RoleSetting[];
-  /** `ai.closeTurn`, once. */
+  /** `ai.closeTurn`, once, when the stream has ended. */
   closeTurn: () => Promise<void>;
 }
 
@@ -179,36 +179,71 @@ function resultNotice(result: SDKResultMessage): ChatBlock | null {
   return null;
 }
 
-/** Writes the stream into the chat. Returns the SDK session to resume next turn, if the result named one. */
+/** The stream's messages, then what it threw, if it threw: apart from a failure of the relay itself. */
+async function* reading(stream: AsyncIterable<SDKMessage>): AsyncGenerator<{ message: SDKMessage } | { thrown: unknown }> {
+  try {
+    for await (const message of stream) yield { message };
+  } catch (thrown) {
+    yield { thrown };
+  }
+}
+
+/**
+ * Writes the stream into the chat, to its end: a result is not the end, as the program may go on after one (a Role
+ * still at work, a later result). The turn is closed once, when the stream ends after a result; with no result the
+ * loop closes it. Each result's notice is written once however many results say it. The SDK ends a stream whose
+ * result was an error by throwing that result's text again: it is in the chat already, so it is not thrown on.
+ * Returns the SDK session to resume next turn, if a result named one.
+ */
 export async function relayToChat(
   stream: AsyncIterable<SDKMessage>,
   { projectId, guard, roles, closeTurn }: RelayOptions,
 ): Promise<{ sdkSession: string | null }> {
   const mapper = createChatMapper(roles);
   const append = (post: ChatPost) => guard.conversation.appendMessage(projectId, post.author, post.blocks);
-  let finished = false;
+  const said = new Set<string>();
+  let results = 0;
   let sdkSession: string | null = null;
+  let thrown: { error: unknown } | null = null;
   try {
-    for await (const message of stream) {
-      if (finished) continue;
-      if (message.type === 'result') {
-        finished = true;
-        const said = resultNotice(message);
-        if (said) await append({ author: GUARD, blocks: [said] });
-        // A session that failed to start has nothing to resume.
-        if (message.subtype === 'success' || message.startup_failure_reason === undefined) {
-          await guard.conversation.setSdkSession(projectId, message.session_id);
-          sdkSession = message.session_id;
-        }
-        await closeTurn();
+    for await (const read of reading(stream)) {
+      if ('thrown' in read) {
+        thrown = { error: read.thrown };
+        break;
+      }
+      const message = read.message;
+      if (message.type !== 'result') {
+        for (const post of mapper.posts(message)) await append(post);
         continue;
       }
-      for (const post of mapper.posts(message)) await append(post);
+      results += 1;
+      const ended = resultNotice(message);
+      if (ended && ended.type === 'notice' && !said.has(ended.text)) {
+        said.add(ended.text);
+        await append({ author: GUARD, blocks: [ended] });
+      }
+      // A session that failed to start has nothing to resume.
+      const resumable = message.subtype === 'success' || message.startup_failure_reason === undefined;
+      if (resumable && message.session_id !== sdkSession) {
+        await guard.conversation.setSdkSession(projectId, message.session_id);
+        sdkSession = message.session_id;
+      }
     }
   } catch (error) {
-    if (!finished) await append({ author: GUARD, blocks: [notice(STOPPED)] }).catch(() => undefined);
+    // The relay's own failure (the Guard did not take a post): the loop closes the turn and passes the error on.
+    if (results === 0) await append({ author: GUARD, blocks: [notice(STOPPED)] }).catch(() => undefined);
     throw error;
   }
-  if (!finished) await append({ author: GUARD, blocks: [notice(STOPPED)] });
+  if (results === 0) {
+    const stopped = append({ author: GUARD, blocks: [notice(STOPPED)] });
+    if (!thrown) {
+      await stopped;
+      return { sdkSession };
+    }
+    await stopped.catch(() => undefined);
+    throw thrown.error;
+  }
+  await closeTurn();
+  if (thrown && said.size === 0) throw thrown.error;
   return { sdkSession };
 }

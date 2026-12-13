@@ -12,6 +12,7 @@ import pytest
 from fakes import FakeMaxLink, row
 
 from sthyra_guard import registry
+from sthyra_guard.areas._stubs import NOT_BUILT, not_built_handler
 from sthyra_guard.clock import FixedClock, iso_from_ms, ms_from_iso
 from sthyra_guard.config import GuardConfig
 from sthyra_guard.errors import GuardError
@@ -295,10 +296,10 @@ def test_record_refusal_writes_history_and_touches(world: GuardKernel) -> None:
 def test_submit_and_quote_wait_for_their_hooks(world: GuardKernel) -> None:
     world._submit = None
     world._quote = None
-    with pytest.raises(GuardError) as e:
+    # Not a GuardError: a kernel without its submit path is the Guard's own fault (C2's "could not finish").
+    with pytest.raises(RuntimeError):
         world.submit({"projectId": "veranza"})
-    assert (e.value.code, e.value.message) == ("invalid-state", "Not built yet.")
-    with pytest.raises(GuardError):
+    with pytest.raises(RuntimeError):
         world.quote({"projectId": "veranza"})
     world.install_submit(lambda k, request: {"status": "done", "level": "look", "rows": []})
     assert world.submit({})["status"] == "done"
@@ -330,10 +331,10 @@ def test_reply_answers_a_copy(world: GuardKernel) -> None:
 def test_guard_facade_calls_other_methods(world: GuardKernel) -> None:
     with registry.overriding("library.folders", lambda k: [{"id": "lf-1"}]):
         assert world.guard().library.folders() == [{"id": "lf-1"}]
-    with registry.overriding("library.folders", registry.not_built_handler):
+    with registry.overriding("library.folders", not_built_handler):
         with pytest.raises(GuardError) as e:
             world.guard().library.folders()
-    assert e.value.message == "Not built yet."
+    assert e.value.message == NOT_BUILT
 
 
 def test_fail_areas_make_a_member_not_answer(config: GuardConfig) -> None:

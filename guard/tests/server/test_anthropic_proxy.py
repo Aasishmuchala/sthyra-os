@@ -32,6 +32,7 @@ from starlette.routing import Route
 
 from sthyra_guard.clock import FixedClock
 from sthyra_guard.config import GuardConfig
+from sthyra_guard.core import ai_turns
 from sthyra_guard.core.ai_turns import CLAUDE_LINE, RUNTIME_KEY, TurnRegistry, turns_for
 from sthyra_guard.core.model_prices import call_cost, whole_cents
 from sthyra_guard.kernel import GuardKernel
@@ -495,6 +496,190 @@ def test_a_turn_that_reaches_the_cap_is_refused_its_next_call(g: Guard) -> None:
     finally:
         g.rpc("settings.setProjectCap", PROJECT, spend["capCents"])
         assert g.rpc("ai.closeTurn", opened["turnId"]) == {"costCents": 60}
+
+
+# ---------------------------------------------------------------- calls in flight hold their most against the cap
+CAP_SENTENCE_END = "so the conversation stops here. Raise the cap in Settings to go on."
+
+
+def held_json(gate: Gate, usage: dict[str, Any]) -> Callable[[dict[str, Any]], Response]:
+    """A JSON answer held back at Anthropic until the test lets it go: the call is in flight meanwhile."""
+
+    def answer(seen: dict[str, Any]) -> Response:
+        async def body() -> Any:
+            await gate.wait()
+            yield json.dumps(message_json(usage=usage)).encode()
+
+        return StreamingResponse(body(), media_type="application/json")
+
+    return answer
+
+
+def most_of(body: bytes) -> Decimal:
+    return ai_turns.most_cost(json.loads(body), len(body))
+
+
+def wait_for(done: Callable[[], bool], seconds: float = 10.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while not done() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return done()
+
+
+def test_calls_in_flight_together_cannot_take_the_project_past_its_cap(g: Guard) -> None:
+    """T29 review, should-fix 6: a call went out whenever settled spend was under the cap, so two calls running
+    together (two Roles, or the Coordinator and a Role) each passed the check and took the Project past its cap."""
+    spend = g.rpc("projects.spend", PROJECT)
+    body = messages_body(max_tokens=64_000)
+    # Claude Sonnet 5.5: 64,000 tokens at $10 a million is 64 cents; with the prompt's bound, 66 cents to reserve.
+    assert whole_cents(most_of(body)) == 66
+    gate = Gate()
+    g.fake.answer = held_json(gate, {"input_tokens": 0, "output_tokens": 60_000})
+    opened = g.open()
+    answers: list[tuple[int, bytes]] = []
+
+    def send() -> None:
+        status, _, answer = request(g.port, "POST", g.path(opened), body, sdk_headers(opened["proxyToken"]))
+        answers.append((status, answer))
+
+    try:
+        g.rpc("settings.setProjectCap", PROJECT, spend["spendCents"] + 100)  # room for one reservation, not two
+        threads = [threading.Thread(target=send) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        # One call is held at Anthropic; the other is answered by the Guard alone. (Were both let out, neither would
+        # be answered until the gate opens, and the month would end 20 cents over the cap.)
+        wait_for(lambda: len(answers) > 0)
+        gate.event.set()
+        for thread in threads:
+            thread.join(20)
+        assert sorted(status for status, _ in answers) == [200, 403], answers
+        refused = next(json.loads(answer) for status, answer in answers if status == 403)
+        assert refused["error"]["type"] == "permission_error"
+        assert refused["error"]["message"].endswith("and this call could take it past the cap, " + CAP_SENTENCE_END)
+        assert len(g.fake.calls) == 1
+        assert g.rpc("ai.closeTurn", opened["turnId"]) == {"costCents": 60}
+        after = g.rpc("projects.spend", PROJECT)
+        assert after["spendCents"] == spend["spendCents"] + 60 <= after["capCents"]
+    finally:
+        gate.event.set()
+        g.rpc("settings.setProjectCap", PROJECT, spend["capCents"])
+        g.rpc("ai.closeTurn", opened["turnId"])
+
+
+def test_a_reservation_counts_while_its_call_runs_and_is_settled_to_what_the_call_cost(g: Guard) -> None:
+    spend = g.rpc("projects.spend", PROJECT)
+    turns = turns_for(g.kernel)
+    big, small = messages_body(max_tokens=64_000), messages_body(max_tokens=38_000)
+    assert whole_cents(most_of(big)) == 66 and whole_cents(most_of(small)) == 40
+    gate = Gate()
+    g.fake.answer = held_json(gate, {"input_tokens": 0, "output_tokens": 60_000})
+    opened = g.open()
+    answers: list[int] = []
+    try:
+        g.rpc("settings.setProjectCap", PROJECT, spend["spendCents"] + 100)
+        running = threading.Thread(target=lambda: answers.append(request(g.port, "POST", g.path(opened), big, sdk_headers(opened["proxyToken"]))[0]))
+        running.start()
+        assert wait_for(lambda: len(g.fake.calls) == 1)
+        # In flight: its most is held against the cap, in the headroom of a new turn too.
+        assert turns.holds(PROJECT) == 1 and turns.open_cents(PROJECT) == 66
+        other = g.open()
+        assert other["headroomCents"] == 100 - 66
+        g.rpc("ai.closeTurn", other["turnId"])
+        status, _, _ = request(g.port, "POST", g.path(opened), small, sdk_headers(opened["proxyToken"]))
+        assert status == 403  # 66 held and 40 more would pass 100
+        gate.event.set()
+        running.join(20)
+        assert answers == [200]
+        # Ended: the reservation is let go and the turn keeps what the call cost, 60 cents, so 40 more fit.
+        assert turns.holds(PROJECT) == 0 and turns.open_cents(PROJECT) == 60
+        g.fake.answer = lambda seen: JSONResponse(message_json(usage={"input_tokens": 0, "output_tokens": 1000}))
+        status, _, _ = request(g.port, "POST", g.path(opened), small, sdk_headers(opened["proxyToken"]))
+        assert status == 200
+        assert turns.holds(PROJECT) == 0
+        assert g.rpc("ai.closeTurn", opened["turnId"]) == {"costCents": 61}
+        assert len(g.fake.calls) == 2
+    finally:
+        gate.event.set()
+        g.rpc("settings.setProjectCap", PROJECT, spend["capCents"])
+        g.rpc("ai.closeTurn", opened["turnId"])
+
+
+def test_a_call_that_fails_or_is_cut_off_lets_its_reservation_go(g: Guard) -> None:
+    spend = g.rpc("projects.spend", PROJECT)
+    turns = turns_for(g.kernel)
+    big = messages_body(max_tokens=64_000)
+    opened = g.open()
+    proxy = g.proxy()
+    kept = proxy.upstream
+    try:
+        g.rpc("settings.setProjectCap", PROJECT, spend["spendCents"] + 100)
+        # Anthropic answers an error: nothing is priced and nothing stays held.
+        g.fake.answer = lambda seen: JSONResponse({"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}, status_code=529)
+        assert request(g.port, "POST", g.path(opened), big, sdk_headers(opened["proxyToken"]))[0] == 529
+        assert turns.holds(PROJECT) == 0 and turns.open_cents(PROJECT) == 0
+        # Anthropic out of reach.
+        closed = ServerThread(Starlette())
+        closed_url = closed.url
+        closed.sock.close()
+        proxy.upstream = closed_url
+        assert request(g.port, "POST", g.path(opened), big, sdk_headers(opened["proxyToken"]))[0] == 502
+        proxy.upstream = kept
+        assert turns.holds(PROJECT) == 0 and turns.open_cents(PROJECT) == 0
+        # The SDK leaves a stream after its first event: the reservation goes, what came stays counted.
+        gate = Gate()
+        start = {"input_tokens": 1000, "output_tokens": 1}
+        g.fake.answer = streamed(stream_events("claude-sonnet-5-5", start, {"output_tokens": 60_000}), gate)
+        with httpx2.Client(trust_env=False, timeout=15) as client:
+            with client.stream("POST", f"http://127.0.0.1:{g.port}{g.path(opened)}", content=big, headers=sdk_headers(opened["proxyToken"])) as response:
+                next(response.iter_raw())
+                assert turns.holds(PROJECT) == 1
+        gate.event.set()
+        assert wait_for(lambda: turns.holds(PROJECT) == 0)
+        came = call_cost({"input": 1000, "output": 1}, "claude-sonnet-5-5")
+        assert turns.open_cents(PROJECT) == whole_cents(came) == 1
+        # A call refused by the cap holds nothing either; with every reservation let go, a call that fits goes out.
+        g.fake.answer = lambda seen: JSONResponse(message_json(usage={"input_tokens": 0, "output_tokens": 1000}))
+        assert request(g.port, "POST", g.path(opened), messages_body(max_tokens=200_000), sdk_headers(opened["proxyToken"]))[0] == 403
+        assert turns.holds(PROJECT) == 0
+        assert request(g.port, "POST", g.path(opened), big, sdk_headers(opened["proxyToken"]))[0] == 200
+        assert turns.holds(PROJECT) == 0
+    finally:
+        proxy.upstream = kept
+        g.rpc("settings.setProjectCap", PROJECT, spend["capCents"])
+        g.rpc("ai.closeTurn", opened["turnId"])
+
+
+def test_counting_tokens_reserves_nothing_and_stops_at_the_cap(g: Guard) -> None:
+    spend = g.rpc("projects.spend", PROJECT)
+    turns = turns_for(g.kernel)
+    gate = Gate()
+    held = held_json(gate, {"input_tokens": 0, "output_tokens": 1000})
+    g.fake.answer = lambda seen: JSONResponse({"input_tokens": 5}) if "count_tokens" in seen["path"] else held(seen)
+    opened = g.open()
+    answers: list[int] = []
+    try:
+        g.rpc("settings.setProjectCap", PROJECT, spend["spendCents"] + 100)
+        running = threading.Thread(
+            target=lambda: answers.append(request(g.port, "POST", g.path(opened), messages_body(max_tokens=64_000), sdk_headers(opened["proxyToken"]))[0])
+        )
+        running.start()
+        assert wait_for(lambda: len(g.fake.calls) == 1)
+        # Below the cap with a message in flight: counting tokens costs nothing, so it goes.
+        counted = request(g.port, "POST", g.path(opened, "v1/messages/count_tokens"), MESSAGES_BODY, sdk_headers(opened["proxyToken"]))
+        assert counted[0] == 200 and json.loads(counted[2]) == {"input_tokens": 5}
+        assert gate.opened_in_time is None  # the message was still in flight
+        gate.event.set()
+        running.join(20)
+        assert answers == [200] and turns.holds(PROJECT) == 0
+        # At the cap nothing goes, as before.
+        g.rpc("settings.setProjectCap", PROJECT, spend["spendCents"])
+        status, _, body = request(g.port, "POST", g.path(opened, "v1/messages/count_tokens"), MESSAGES_BODY, sdk_headers(opened["proxyToken"]))
+        assert status == 403 and json.loads(body)["error"]["message"].endswith("monthly cap, " + CAP_SENTENCE_END)
+    finally:
+        gate.event.set()
+        g.rpc("settings.setProjectCap", PROJECT, spend["capCents"])
+        g.rpc("ai.closeTurn", opened["turnId"])
 
 
 def test_a_call_on_an_archived_project_is_refused(g: Guard) -> None:

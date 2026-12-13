@@ -3,8 +3,9 @@
 A handler is a plain function `handler(k, *args)` taking the world's GuardKernel and the method's arguments in the
 order of `client.ts`; it is synchronous and runs in a worker thread under the kernel's lock. Bind one with
 `@rpc("member.method")` in any module under `sthyra_guard.core` or `sthyra_guard.areas`: `load_handlers()` imports
-every module there, so no shared list is edited. `areas/_stubs.py` binds a stub answering "Not built yet." to every
-method of the contract; a real handler always wins over a stub, and two real handlers for one method are an error.
+every module there, so no shared list is edited. `areas/_stubs.py` binds a stub to every method of the contract first;
+a real handler always wins over a stub, two real handlers for one method are an error, and `check` refuses to start a
+Guard while any method is still bound to a stub.
 
 `@on_load(order)` runs a function once for every Guard loaded (a new world, a start, a restart): the Python form of
 each `create<Area>(k)` body of the sample, which registers scripted requests and listeners when the Guard is
@@ -24,7 +25,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
 
-from .errors import not_built
 from .jsonio import read_json
 
 if TYPE_CHECKING:
@@ -116,14 +116,11 @@ def rpc(name: str) -> Callable[[Handler], Handler]:
     return decorate
 
 
-def not_built_handler(k: GuardKernel, *args: Any) -> Any:
-    """What every stub answers."""
-    raise not_built()
-
-
 def stub(name: str) -> None:
-    """Answers "Not built yet." for `name` until a real handler is bound."""
-    bind(name, not_built_handler, stub=True)
+    """Binds `areas/_stubs.py`'s stub to `name` until a real handler is bound."""
+    from .areas import _stubs
+
+    _stubs.stub(name)
 
 
 def on_load(order: int) -> Callable[[LoadHook], LoadHook]:
@@ -220,12 +217,13 @@ def answered(mode: str, contract_dir: Path) -> set[str]:
 
 
 def check(mode: str, contract_dir: Path) -> None:
-    """At start: every method of the contract has a handler, and no handler answers a method outside it."""
+    """At start: every method of the contract has a real handler (not a stub), and no handler answers a method outside
+    it."""
     required = [n for n in client_methods(contract_dir) if _in_mode(n, mode) or mode in ("test", "stand-in")]
     required += internal_methods(contract_dir)
     allowed = set(client_methods(contract_dir)) | set(internal_methods(contract_dir))
     current = bindings()
-    problems = [f"{name} has no handler" for name in required if name not in current]
+    problems = [f"{name} has no handler" for name in required if name not in current or current[name].stub]
     problems += [f"{name} is not in the contract" for name in sorted(current) if name not in allowed]
     if problems:
         raise RegistryError("The Guard's methods do not match the contract: " + "; ".join(problems))

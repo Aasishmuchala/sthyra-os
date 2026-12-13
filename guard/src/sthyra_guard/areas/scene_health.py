@@ -42,6 +42,7 @@ from ..registry import LOAD_ORDER, on_load, rpc
 from ..core.max_area import call_max, error_code, interrupt, not_free_reason
 from ..core.rules import SET_ASIDE_LAYER
 from ..core.text import js_string, js_trim
+from .render import CAMERA_MEMORY, DEFAULT_RESOLUTIONS, RESOLUTIONS
 
 if TYPE_CHECKING:
     from ..kernel import GuardKernel
@@ -57,20 +58,9 @@ DIFFERENCE_STATES = ("open", "noted", "handled")
 PROXY_SHAPE = "V-Ray proxy of one source mesh"
 DEPENDENCY_TYPES = ("texture", "proxy", "linked-scene", "hdri", "ies", "other")
 
-# The Render tab's tables (sample/data/renderExtra.ts): memory one camera needs at the Project's base size, in GB,
-# and the sizes its cameras render at. The check, the submit sheet and the Pool agree on them.
-CAMERA_MEMORY: dict[str, dict[str, int]] = {
-    "veranza": {"C01": 96, "C02": 96, "C03": 110, "C04": 120, "C05": 48, "C06": 96, "C07": 160, "C08": 96, "C09": 140, "C10": 96},
-    "alder": {"C01": 72, "C02": 72, "C03": 72},
-    "birchfield": {"C01": 64, "C02": 64, "C03": 64},
-}
-MEMORY_ESTIMATES: dict[str, int] = {pid: max(memory.values()) for pid, memory in CAMERA_MEMORY.items()}
-RESOLUTIONS: dict[str, list[str]] = {
-    "veranza": ["5120 × 2880", "6000 × 3375", "3840 × 2160"],
-    "alder": ["4096 × 2304", "5120 × 2880", "3840 × 2160"],
-    "birchfield": ["4096 × 2304", "5120 × 2880", "3840 × 2160"],
-}
-DEFAULT_RESOLUTIONS = ["5120 × 2880", "3840 × 2160"]
+# The Render tab's tables (sample/data/renderExtra.ts) are the Render area's, so the check, the submit sheet and the
+# Pool agree on them: the most memory any camera of a Project needs at its base size, in GB.
+MEMORY_ESTIMATES: dict[str, int] = {pid: int(max(memory.values())) for pid, memory in CAMERA_MEMORY.items()}
 
 # What the sample's world says of its scenes, put into the stand-in's scenes when a world is written.
 VZ = "P:\\Projects\\2026\\Trifecta Veranza"
