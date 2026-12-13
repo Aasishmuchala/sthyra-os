@@ -1,0 +1,158 @@
+/* More sample requests, the Workflow run card and "Save as a Workflow". */
+
+/* ---------- more sample requests ---------- */
+
+.requests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.requests__intro {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.requests__error {
+  font-size: var(--text-small);
+}
+
+.requests__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.requests__group-title {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline-strong);
+  color: var(--ink-3);
+}
+
+.requests__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.requests__item {
+  display: block;
+  width: 100%;
+  padding: 9px var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  font-size: var(--text-body);
+  color: var(--ink);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.requests__item:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.requests__item:disabled {
+  opacity: 0.5;
+}
+
+/* ---------- Workflow run card ---------- */
+
+.run-card {
+  gap: var(--space-3);
+}
+
+.run-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.run-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.run-card__name {
+  font-family: var(--font-heading);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}
+
+.run-card__steps {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.run-card__step {
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-small);
+}
+
+.run-card__n {
+  color: var(--ink-3);
+}
+
+.run-card__status {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.run-card__step--waiting .run-card__status {
+  color: var(--warning);
+}
+
+.run-card__step--done .run-card__status {
+  color: var(--ok);
+}
+
+.run-card__note {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.run-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.run-card__hint {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.run-card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-small);
+}
+
+/* ---------- save as a Workflow ---------- */
+
+.save-workflow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.save-workflow__note {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.save-workflow__error {
+  font-size: var(--text-small);
+}

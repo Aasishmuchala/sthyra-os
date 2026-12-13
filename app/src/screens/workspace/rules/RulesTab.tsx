@@ -1,12 +1,14 @@
 // Rules: the Standing Rules of a Project and its Locked Set. The AI may propose either; only a person confirms,
-// locks or unlocks.
+// locks or unlocks. The Locked Set editor opens as a sheet (?locked-set=edit); the session briefing sits below.
 
-import { useId, useState } from 'react';
-import { Lock, LockOpen, Plus, Sparkles } from 'lucide-react';
+import { useCallback, useId, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { ListChecks, Lock, LockOpen, Plus, Sparkles } from 'lucide-react';
 import type { LockedSet, LockedSetProposal, StandingRule } from '../../../guard/types';
 import { useGuardAction, useGuardQuery } from '../../../guard/react';
 import { plural } from '../../../lib/format';
 import { useProject } from '../../../shell/WorkspaceLayout';
+import { archivedSentence } from '../../../guard/labels';
 import {
   Button,
   ConfirmDialog,
@@ -20,12 +22,16 @@ import {
   When,
   useToast,
 } from '../../../components';
+import { LockedSetEditor } from './LockedSetEditor';
+import { Briefing } from './Briefing';
 import './RulesTab.css';
 
 function ProposedRule({ rule }: { rule: StandingRule }) {
   const toast = useToast();
   const confirm = useGuardAction((g) => g.rules.confirm(rule.id));
   const dismiss = useGuardAction((g) => g.rules.dismiss(rule.id));
+  const project = useProject();
+  const archived = project.archived ? archivedSentence(project.name) : null;
   return (
     <li className="rule-proposal" data-rule-id={rule.id}>
       <p className="rule-proposal__text">{rule.text}</p>
@@ -41,6 +47,7 @@ function ProposedRule({ rule }: { rule: StandingRule }) {
           variant="primary"
           pending={confirm.pending}
           disabled={dismiss.pending}
+          disabledReason={archived}
           onClick={async () => {
             if (await confirm.run()) toast.show('Standing Rule confirmed. It now holds for the whole Project.', 'ok');
           }}
@@ -52,6 +59,7 @@ function ProposedRule({ rule }: { rule: StandingRule }) {
           variant="ghost"
           pending={dismiss.pending}
           disabled={confirm.pending}
+          disabledReason={archived}
           onClick={async () => {
             await dismiss.run();
           }}
@@ -65,6 +73,9 @@ function ProposedRule({ rule }: { rule: StandingRule }) {
 }
 
 function StandingRules({ projectId, rules }: { projectId: string; rules: StandingRule[] }) {
+  const project = useProject();
+  // An archived Project takes no Standing Rule change: the Guard refuses it, so the controls say why.
+  const archived = project.archived ? archivedSentence(project.name) : null;
   const toast = useToast();
   const proposedId = useId();
   const confirmedId = useId();
@@ -135,7 +146,7 @@ function StandingRules({ projectId, rules }: { projectId: string; rules: Standin
                     Confirmed by {rule.confirmedBy ?? 'a person'} · <When iso={rule.at} />
                   </p>
                 </div>
-                <Button size="sm" variant="ghost" className="rule-list__retire" onClick={() => setRetiring(rule)}>
+                <Button size="sm" variant="ghost" className="rule-list__retire" disabledReason={archived} onClick={() => setRetiring(rule)}>
                   Retire
                 </Button>
               </li>
@@ -187,7 +198,7 @@ function StandingRules({ projectId, rules }: { projectId: string; rules: Standin
           </div>
         ) : (
           <div>
-            <Button size="sm" variant="secondary" icon={Plus} onClick={() => setAdding(true)}>
+            <Button size="sm" variant="secondary" icon={Plus} disabledReason={archived} onClick={() => setAdding(true)}>
               Add a Standing Rule
             </Button>
           </div>
@@ -224,6 +235,7 @@ function LockProposal({ proposal }: { proposal: LockedSetProposal }) {
   const toast = useToast();
   const accept = useGuardAction((g) => g.lockedSet.acceptProposal(proposal.id));
   const dismiss = useGuardAction((g) => g.lockedSet.dismissProposal(proposal.id));
+  const project = useProject();
   const names = proposal.objectNames.slice(0, 4);
   const more = proposal.count - names.length;
   return (
@@ -247,13 +259,21 @@ function LockProposal({ proposal }: { proposal: LockedSetProposal }) {
           icon={Lock}
           pending={accept.pending}
           disabled={dismiss.pending}
+          disabledReason={project.archived ? archivedSentence(project.name) : null}
           onClick={async () => {
             if (await accept.run()) toast.show(`${plural(proposal.count, 'object')} added to the Locked Set.`, 'ok');
           }}
         >
           Lock these objects
         </Button>
-        <Button size="sm" variant="ghost" pending={dismiss.pending} disabled={accept.pending} onClick={() => dismiss.run()}>
+        <Button
+          size="sm"
+          variant="ghost"
+          pending={dismiss.pending}
+          disabled={accept.pending}
+          disabledReason={project.archived ? archivedSentence(project.name) : null}
+          onClick={() => dismiss.run()}
+        >
           Dismiss
         </Button>
       </div>
@@ -263,9 +283,22 @@ function LockProposal({ proposal }: { proposal: LockedSetProposal }) {
 
 const EXAMPLES_SHOWN = 6;
 
-function LockedSetSection({ projectId, hasScene, lockedSet }: { projectId: string; hasScene: boolean; lockedSet: LockedSet | undefined }) {
+function LockedSetSection({
+  projectId,
+  hasScene,
+  lockedSet,
+  onEdit,
+}: {
+  projectId: string;
+  hasScene: boolean;
+  lockedSet: LockedSet | undefined;
+  onEdit: () => void;
+}) {
   const toast = useToast();
   const titleId = useId();
+  const project = useProject();
+  // An archived Project takes no Locked Set edit: the Guard refuses it, so the controls say why.
+  const archived = project.archived ? archivedSentence(project.name) : null;
   const [unlocking, setUnlocking] = useState<{ objectId: string; name: string } | null>(null);
   const unlock = useGuardAction((g, objectId: string) => g.lockedSet.unlock(projectId, [objectId]));
   const lock = useGuardAction((g, objectId: string) => g.lockedSet.lock(projectId, [objectId]));
@@ -303,6 +336,12 @@ function LockedSetSection({ projectId, hasScene, lockedSet }: { projectId: strin
               },
             ]}
           />
+          <div className="locked-set__edit">
+            <Button size="sm" variant="secondary" icon={ListChecks} onClick={onEdit}>
+              Edit the Locked Set
+            </Button>
+            <span className="tone-muted">Every object in pages: search, lock or unlock many, check now.</span>
+          </div>
 
           <section className="rules-group" aria-label="Examples">
             <h3 className="rules-group__title">Examples</h3>
@@ -315,7 +354,7 @@ function LockedSetSection({ projectId, hasScene, lockedSet }: { projectId: strin
                     <Lock size={13} strokeWidth={1.75} aria-hidden className="object-list__icon" />
                     <span className="object-list__name">{object.name}</span>
                     <span className="object-list__layer">{object.layer}</span>
-                    <Button size="sm" variant="ghost" onClick={() => setUnlocking({ objectId: object.objectId, name: object.name })}>
+                    <Button size="sm" variant="ghost" disabledReason={archived} onClick={() => setUnlocking({ objectId: object.objectId, name: object.name })}>
                       Unlock
                     </Button>
                   </li>
@@ -344,6 +383,7 @@ function LockedSetSection({ projectId, hasScene, lockedSet }: { projectId: strin
                       size="sm"
                       variant="secondary"
                       pending={lock.pending && lockingId === object.objectId}
+                      disabledReason={archived}
                       onClick={async () => {
                         setLockingId(object.objectId);
                         if (await lock.run(object.objectId)) toast.show(`${object.name} is locked again.`, 'ok');
@@ -402,6 +442,23 @@ export function RulesTab() {
   const rules = useGuardQuery((g) => g.rules.list(project.id), [project.id], ['rules']);
   const lockedSet = useGuardQuery((g) => (hasScene ? g.lockedSet.get(project.id) : Promise.resolve(undefined)), [project.id, hasScene], ['locked-set']);
 
+  const [params, setParams] = useSearchParams();
+  const editing = params.get('locked-set') === 'edit';
+  const setEditing = useCallback(
+    (on: boolean) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (on) next.set('locked-set', 'edit');
+          else next.delete('locked-set');
+          return next;
+        },
+        { replace: !on },
+      ),
+    [setParams],
+  );
+  const closeEditor = useCallback(() => setEditing(false), [setEditing]);
+
   const firstLoad = rules.data === undefined || (hasScene && lockedSet.data === undefined);
   const state = rules.state === 'error' || lockedSet.state === 'error' ? 'error' : firstLoad ? 'loading' : 'ready';
 
@@ -409,8 +466,12 @@ export function RulesTab() {
     <Screen id="rules" state={state} error={rules.error ?? lockedSet.error}>
       <div className="rules">
         <StandingRules projectId={project.id} rules={rules.data ?? []} />
-        <LockedSetSection projectId={project.id} hasScene={hasScene} lockedSet={lockedSet.data} />
+        <LockedSetSection projectId={project.id} hasScene={hasScene} lockedSet={lockedSet.data} onEdit={() => setEditing(true)} />
+        <div className="rules__briefing">
+          <Briefing project={project} />
+        </div>
       </div>
+      <LockedSetEditor project={project} open={editing} onClose={closeEditor} />
     </Screen>
   );
 }

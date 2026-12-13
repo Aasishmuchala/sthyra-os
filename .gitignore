@@ -6,3 +6,10 @@ dist/
 .claude/settings.local.json
 # sample pictures stay on the machine; they are never committed
 app/public/sample-media/
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# Electron build output and packaged releases
+app/dist-electron/
+app/release/

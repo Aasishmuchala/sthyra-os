@@ -25,6 +25,9 @@ export function seedProjects(c: Clock): Project[] {
       lastActivityAt: c.min(12),
       lastActivityText: 'Assign Travertine_Veranza_01 is waiting for a decision',
       cover: media('r01.jpg', 'Trifecta Veranza: two towers by the water, day'),
+      archived: false,
+      archivedAt: null,
+      folderState: 'online',
     },
     {
       id: 'alder',
@@ -44,6 +47,9 @@ export function seedProjects(c: Clock): Project[] {
       lastActivityAt: c.h(2),
       lastActivityText: 'Oak soffit applied, waiting for Keep or Reverse',
       cover: media('r07.jpg', 'Alder Court: a villa with a pool, day'),
+      archived: false,
+      archivedAt: null,
+      folderState: 'online',
     },
     {
       id: 'birchfield',
@@ -63,6 +69,9 @@ export function seedProjects(c: Clock): Project[] {
       lastActivityAt: c.d(1),
       lastActivityText: 'Camera C02 sent to the client',
       cover: media('r10.jpg', 'Birchfield House: a clubhouse in a landscape, day'),
+      archived: false,
+      archivedAt: null,
+      folderState: 'online',
     },
     {
       id: 'cedar',
@@ -77,6 +86,9 @@ export function seedProjects(c: Clock): Project[] {
       lastActivityAt: c.d(3),
       lastActivityText: 'Project created from the studio folder',
       cover: null,
+      archived: false,
+      archivedAt: null,
+      folderState: 'online',
     },
   ];
 }
@@ -97,53 +109,26 @@ export function seedSpendLines(): State['spendLines'] {
   };
 }
 
+/** Per Project: selection, busy text, interruption and scene lock. Connection and windows are derived on read. */
 export function seedMaxStatus(projects: Project[]): Record<string, MaxStatus> {
   const scene = (id: string) => projects.find((p) => p.id === id)?.attachedScene ?? null;
+  const status = (projectId: string, connection: MaxStatus['connection'], selection: string[], busyText: string | null = null): MaxStatus => ({
+    projectId,
+    connection,
+    attachedScene: scene(projectId),
+    selection: { count: selection.length, names: selection },
+    busyText,
+    instances: [],
+    maxRunning: true,
+    interrupted: false,
+    sceneLock: null,
+  });
   return {
-    veranza: {
-      projectId: 'veranza',
-      connection: 'connected',
-      attachedScene: scene('veranza'),
-      selection: {
-        count: 3,
-        names: ['Facade_Cladding_West_T1', 'Facade_Cladding_West_T2', 'Facade_Cladding_West_Return'],
-      },
-      busyText: null,
-    },
-    alder: {
-      projectId: 'alder',
-      connection: 'busy',
-      attachedScene: scene('alder'),
-      selection: { count: 2, names: ['Courtyard_Soffit_A', 'Courtyard_Soffit_B'] },
-      busyText: 'Rendering camera C02. Requests wait until Max is free.',
-    },
-    birchfield: {
-      projectId: 'birchfield',
-      connection: 'connected',
-      attachedScene: scene('birchfield'),
-      selection: { count: 2, names: ['Clubhouse_Roof_Shingles', 'Terrace_Deck'] },
-      busyText: null,
-    },
-    cedar: {
-      projectId: 'cedar',
-      connection: 'not-connected',
-      attachedScene: null,
-      selection: { count: 0, names: [] },
-      busyText: null,
-    },
+    veranza: status('veranza', 'connected', ['Facade_Cladding_West_T1', 'Facade_Cladding_West_T2', 'Facade_Cladding_West_Return']),
+    alder: status('alder', 'busy', ['Courtyard_Soffit_A', 'Courtyard_Soffit_B'], 'Rendering camera C02.'),
+    birchfield: status('birchfield', 'connected', ['Clubhouse_Roof_Shingles', 'Terrace_Deck']),
+    cedar: status('cedar', 'not-connected', []),
   };
-}
-
-export function seedOpenScenes(): State['openScenes'] {
-  return [
-    {
-      fileName: 'Cedar_Row_Massing_v02.max',
-      path: 'P:\\Projects\\2026\\Cedar Row\\Scenes\\Cedar_Row_Massing_v02.max',
-      objectCount: 640,
-      maxVersion: MAX,
-      renderer: VRAY,
-    },
-  ];
 }
 
 export function seedSampleFolders(): SampleFolder[] {

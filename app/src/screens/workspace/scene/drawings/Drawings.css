@@ -1,0 +1,130 @@
+/* Scene, Drawings: one block per revision, its differences as hairline rows. */
+
+.drawings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.revisions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.revision__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.revision__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.revision__icon {
+  color: var(--ink-3);
+}
+
+.revision__file {
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.revision__meta,
+.revision__count {
+  font-size: var(--text-small);
+}
+
+.revision__count {
+  color: var(--ink-2);
+}
+
+.revision__waiting {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink-2);
+}
+
+.difference-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.difference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.difference__object {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.difference__lock {
+  flex-shrink: 0;
+  width: 13px;
+  color: var(--warning);
+}
+
+.difference__name {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.difference__what {
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.difference--handled .difference__name,
+.difference--handled .difference__what {
+  color: var(--ink-3);
+}
+
+.difference__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.difference__chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.difference__error {
+  grid-column: 1 / -1;
+  font-size: var(--text-small);
+}

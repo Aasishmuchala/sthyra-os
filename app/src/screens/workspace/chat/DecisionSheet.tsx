@@ -1,13 +1,15 @@
 // One sheet that follows a Change through its states: the person's approval, the apply progress,
-// the before-and-after compare with Keep or Reverse, and the record view.
+// the before-and-after compare with Keep or Reverse, and the record view. A Free Script is the strictest case:
+// its text is read first, a Recovery Point is taken, and the Guard's after-check decides what is offered after.
+// Nothing that touches the scene can be decided while 3ds Max is not free.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Check, Circle, FileBox, LoaderCircle, Lock, UserRound } from 'lucide-react';
-import type { Change, Project } from '../../../guard/types';
+import type { Change, HistoryEntry, Project, RecoveryPoint } from '../../../guard/types';
 import { GuardError } from '../../../guard/types';
 import { useGuardAction, useGuardQuery } from '../../../guard/react';
-import { applyStepLabels, changeKindLabels, requestKindLabels, roleLabels } from '../../../guard/labels';
+import { applyStepLabels, archivedSentence, changeKindLabels, requestKindLabels, roleLabels, strictApplyStepLabels } from '../../../guard/labels';
 import {
   Button,
   ChangeStateTag,
@@ -23,7 +25,16 @@ import {
   useToast,
   When,
 } from '../../../components';
-import { CompareFrame } from './CompareFrame';
+import { CompareFrame } from '../../../components';
+import {
+  AfterCheckBlock,
+  RecoveryPointLine,
+  ScriptBlock,
+  StatedPurpose,
+  StrictFacts,
+  maxNotFreeReason,
+  reversedViaText,
+} from './decisions/DecisionParts';
 import './DecisionSheet.css';
 
 type View = 'approval' | 'progress' | 'compare' | 'record';
@@ -83,11 +94,14 @@ function ApprovalBody({
   standing,
   onStanding,
   error,
+  putBack = null,
 }: {
   change: Change;
   standing: boolean;
   onStanding: (v: boolean) => void;
   error: GuardError | null;
+  /** History's line when an approval was put back (3ds Max went busy, the object was locked meanwhile, …). */
+  putBack?: string | null;
 }) {
   const n = change.group.objectIds.length;
   return (
@@ -95,7 +109,10 @@ function ApprovalBody({
       <div className="decision__intro">
         <h3 className="decision__title">{change.title}</h3>
         <p className="decision__kind">
-          {changeKindLabels[change.kind]} · {requestKindLabels[change.requestKind]} · {change.id}
+          {changeKindLabels[change.kind] === requestKindLabels[change.requestKind]
+            ? changeKindLabels[change.kind]
+            : `${changeKindLabels[change.kind]} · ${requestKindLabels[change.requestKind]}`}{' '}
+          · {change.id}
         </p>
       </div>
 
@@ -119,33 +136,51 @@ function ApprovalBody({
         )}
       </p>
 
-      <section className="decision__section" aria-label="What changes">
-        <h4 className="decision__section-title label">
-          What changes · {change.items.length} {change.items.length === 1 ? 'object' : 'objects'}
-        </h4>
-        <ItemTable change={change} showLocked />
-      </section>
+      {change.script ? (
+        <>
+          <ScriptBlock script={change.script} />
+          <StatedPurpose script={change.script} />
+          <StrictFacts />
+          <section className="decision__section" aria-label="What changes">
+            <h4 className="decision__section-title label">What changes</h4>
+            <p className="strict__none">A Free Script cannot list what it will change.</p>
+          </section>
+        </>
+      ) : (
+        <>
+          <section className="decision__section" aria-label="What changes">
+            <h4 className="decision__section-title label">
+              What changes · {change.items.length} {change.items.length === 1 ? 'object' : 'objects'}
+            </h4>
+            <ItemTable change={change} showLocked />
+          </section>
 
-      <figure className="decision__before">
-        <Picture media={change.beforeMedia} ratio="4/3" placeholderLabel="Before · region render" />
-        <figcaption className="decision__caption">Before · region render</figcaption>
-      </figure>
+          <figure className="decision__before">
+            <Picture media={change.beforeMedia} ratio="4/3" placeholderLabel="Before · region render" />
+            <figcaption className="decision__caption">Before · region render</figcaption>
+          </figure>
+        </>
+      )}
 
       <div className="decision__standing">
         <Checkbox
           label="Give a Standing Approval for this session"
           checked={standing && change.standingApproval.eligible}
           onChange={onStanding}
-          description={`${changeKindLabels[change.kind]} on ${change.group.name} (${n} ${n === 1 ? 'object' : 'objects'}), until this session ends`}
+          description={
+            change.kind === 'free-script'
+              ? undefined
+              : `${changeKindLabels[change.kind]} on ${change.group.name} (${n} ${n === 1 ? 'object' : 'objects'}), until this session ends`
+          }
           disabledReason={change.standingApproval.eligible ? null : change.standingApproval.reason ?? 'Not available for this Change.'}
         />
       </div>
 
       {/* Any refusal from approve (the Locked Set, a Standing Approval no longer available, an Extension switched off, …) stays here, in the sheet. */}
-      {error && (
+      {(error || putBack) && (
         <div role="alert" data-testid="approval-error">
           <Notice tone="danger" title="Not applied">
-            <span className="tone-danger">{error.message}</span>
+            <span className="tone-danger">{error ? error.message : putBack}</span>
           </Notice>
         </div>
       )}
@@ -154,8 +189,9 @@ function ApprovalBody({
 }
 
 function ProgressBody({ change }: { change: Change }) {
+  const labels = change.strictest ? strictApplyStepLabels : applyStepLabels;
   const step = change.applyProgress?.step ?? 1;
-  const of = change.applyProgress?.of ?? applyStepLabels.length;
+  const of = change.applyProgress?.of ?? labels.length;
   return (
     <div className="decision">
       <div className="decision__intro">
@@ -163,7 +199,7 @@ function ProgressBody({ change }: { change: Change }) {
         <p className="decision__kind">Approved. Applying in {change.sceneFileName}.</p>
       </div>
       <ol className="apply-steps" aria-label="Apply steps">
-        {applyStepLabels.map((label, i) => {
+        {labels.map((label, i) => {
           const n = i + 1;
           const state = n < step ? 'done' : n === step ? 'current' : 'next';
           return (
@@ -188,9 +224,11 @@ function ProgressBody({ change }: { change: Change }) {
   );
 }
 
-function CompareBody({ change }: { change: Change }) {
+function CompareBody({ change, points, restoreTo }: { change: Change; points: RecoveryPoint[] | undefined; restoreTo: string | null }) {
   return (
     <div className="decision decision--compare">
+      {/* What the Guard found comes first: it decides what can be done next. */}
+      <AfterCheckBlock change={change} restoreTo={restoreTo} />
       <CompareFrame before={change.beforeMedia} after={change.afterMedia} />
       <div className="compare-meta">
         <div className="compare-meta__head">
@@ -204,13 +242,25 @@ function CompareBody({ change }: { change: Change }) {
             <span className="decision__muted">Applied under your Standing Approval.</span>
           )}
         </div>
-        <ItemTable change={change} />
+        {change.items.length > 0 && <ItemTable change={change} />}
+        <RecoveryPointLine change={change} points={points} />
+        {change.script && <ScriptBlock script={change.script} />}
       </div>
     </div>
   );
 }
 
-function RecordBody({ change, projectId }: { change: Change; projectId: string }) {
+function RecordBody({
+  change,
+  projectId,
+  points,
+  restoreTo,
+}: {
+  change: Change;
+  projectId: string;
+  points: RecoveryPoint[] | undefined;
+  restoreTo: string | null;
+}) {
   const decided: ReactNode =
     change.decidedBy && change.decidedAt ? (
       <>
@@ -227,6 +277,8 @@ function RecordBody({ change, projectId }: { change: Change; projectId: string }
   if (change.verdictAt && (change.state === 'kept' || change.state === 'reversed')) {
     rows.push({ label: change.state === 'kept' ? 'Kept' : 'Reversed', value: <When iso={change.verdictAt} /> });
   }
+  const via = reversedViaText(change);
+  if (via) rows.push({ label: 'How it was reversed', value: via });
   rows.push(
     {
       label: 'Asked by',
@@ -239,15 +291,23 @@ function RecordBody({ change, projectId }: { change: Change; projectId: string }
     { label: 'Attached Scene', value: change.sceneFileName },
     { label: 'Change Record', value: change.recordId ?? (change.state === 'rejected' ? 'None. Nothing was applied.' : 'None') },
   );
-  if (!change.reversible && change.notReversibleReason) rows.push({ label: 'Reversal', value: change.notReversibleReason });
+  // Once reversed or undone there is nothing left to reverse, so the reason it cannot be reversed is not said.
+  if (!change.reversible && change.notReversibleReason && change.state !== 'reversed') {
+    rows.push({ label: 'Reversal', value: change.notReversibleReason });
+  }
 
   return (
     <div className="decision">
       <KeyValue rows={rows} />
-      <section className="decision__section" aria-label="Objects">
-        <h4 className="decision__section-title label">Objects</h4>
-        <ItemTable change={change} />
-      </section>
+      <RecoveryPointLine change={change} points={points} />
+      <AfterCheckBlock change={change} restoreTo={restoreTo} />
+      {change.items.length > 0 && (
+        <section className="decision__section" aria-label="Objects">
+          <h4 className="decision__section-title label">Objects</h4>
+          <ItemTable change={change} />
+        </section>
+      )}
+      {change.script && <ScriptBlock script={change.script} />}
       <div className="record-pictures">
         <figure>
           <Picture media={change.beforeMedia} ratio="4/3" placeholderLabel="Before · region render" />
@@ -272,6 +332,29 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
   const query = useGuardQuery((g) => (changeId ? g.changes.get(changeId) : Promise.resolve(null)), [changeId], ['changes']);
   const settings = useGuardQuery((g) => g.settings.get(), [], ['settings']);
   const seat = settings.data?.seats.find((s) => s.current);
+  const maxStatus = useGuardQuery((g) => g.max.status(project.id), [project.id], ['max']);
+  // An approval the Guard put back leaves the Change waiting again; History's newest line about it says why.
+  // Read only once an approval was given in this sheet, so an untouched sheet asks for nothing more.
+  const [approvedHere, setApprovedHere] = useState<string | null>(null);
+  const watching = approvedHere !== null && approvedHere === changeId;
+  const history = useGuardQuery(
+    (g) => (watching ? g.history.list(project.id, { kinds: ['refusal'] }) : Promise.resolve([] as HistoryEntry[])),
+    [project.id, watching],
+    watching ? ['history'] : [],
+  );
+  const lastAboutChange = watching ? history.data?.find((e) => e.changeId === changeId) : undefined;
+  const putBack =
+    query.data?.state === 'awaiting-approval' &&
+    lastAboutChange?.kind === 'refusal' &&
+    lastAboutChange.summary.startsWith(`${changeId} was not applied`)
+      ? lastAboutChange.summary
+      : null;
+  const recoveryPointId = query.data && query.data.id === changeId ? query.data.recoveryPointId : null;
+  const points = useGuardQuery(
+    (g) => (recoveryPointId ? g.recovery.list(project.id) : Promise.resolve([] as RecoveryPoint[])),
+    [project.id, recoveryPointId],
+    ['recovery'],
+  );
 
   const approve = useGuardAction((g, id: string, standingApproval: boolean) => g.decisions.approve(id, { standingApproval }));
   const reject = useGuardAction((g, id: string) => g.decisions.reject(id));
@@ -340,7 +423,10 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
 
   if (!open || !change || !view) return null;
 
-  const doApprove = () => approve.run(change.id, standing && change.standingApproval.eligible);
+  const doApprove = () => {
+    setApprovedHere(change.id);
+    return approve.run(change.id, standing && change.standingApproval.eligible);
+  };
   const doReject = async () => {
     const result = await reject.run(change.id);
     if (result) {
@@ -365,6 +451,12 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
 
   const busy = approve.pending || reject.pending || keep.pending || reverse.pending;
   const actionError = keep.error ?? reverse.error ?? reject.error;
+  // Approve and Reverse act in the scene: while 3ds Max is not free they wait, with the reason. Reject and Keep do not.
+  const maxReason = project.archived ? archivedSentence(project.name) : maxNotFreeReason(maxStatus.data);
+  const offered = change.afterCheck?.action === 'recovery-point-offered';
+  const restoreTo = change.recoveryPointId
+    ? `/projects/${project.id}/scene?view=recovery&restore=${encodeURIComponent(change.recoveryPointId)}`
+    : null;
 
   let sheet: ReactNode;
   if (view === 'approval') {
@@ -380,18 +472,27 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
         footer={
           <>
             <span className="decision-sheet__foot-note">
-              Approve applies it in {change.sceneFileName} as one undo step and writes a Change Record.
+              {change.strictest
+                ? `Approve takes a Recovery Point, runs it in ${change.sceneFileName} as one undo step and compares the Locked Set.`
+                : `Approve applies it in ${change.sceneFileName} as one undo step and writes a Change Record.`}
             </span>
             <Button variant="secondary" onClick={doReject} pending={reject.pending} disabled={busy && !reject.pending}>
               Reject
             </Button>
-            <Button variant="primary" icon={Check} onClick={doApprove} pending={approve.pending} disabled={busy && !approve.pending}>
-              Approve
+            <Button
+              variant="primary"
+              icon={Check}
+              onClick={doApprove}
+              pending={approve.pending}
+              disabled={busy && !approve.pending}
+              disabledReason={approve.pending ? null : maxReason}
+            >
+              {change.strictest ? 'Approve this Free Script' : 'Approve'}
             </Button>
           </>
         }
       >
-        <ApprovalBody change={change} standing={standing} onStanding={setStanding} error={approve.error ?? reject.error} />
+        <ApprovalBody change={change} standing={standing} onStanding={setStanding} error={approve.error ?? reject.error} putBack={putBack} />
       </Sheet>
     );
   } else if (view === 'progress') {
@@ -400,7 +501,7 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
         open
         onClose={onClose}
         title="Applying in 3ds Max"
-        label={`${change.id} · ${changeKindLabels[change.kind]}`}
+        label={`${change.id} · ${changeKindLabels[change.kind]}${change.strictest ? ' · the strictest setting' : ''}`}
         dataSheet="progress"
         width={640}
         dismissable={false}
@@ -432,17 +533,29 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
               onClick={() => doReverse(false)}
               pending={reverse.pending}
               disabled={busy && !reverse.pending}
-              disabledReason={change.reversible ? null : 'Not reversible'}
+              disabledReason={change.reversible ? (reverse.pending ? null : maxReason) : 'Not reversible'}
             >
               Reverse
             </Button>
-            <Button variant="primary" icon={Check} onClick={doKeep} pending={keep.pending} disabled={busy && !keep.pending}>
+            <Button
+              variant={offered ? 'secondary' : 'primary'}
+              icon={Check}
+              onClick={doKeep}
+              pending={keep.pending}
+              disabled={busy && !keep.pending}
+              disabledReason={offered ? 'The Locked Set differs.' : null}
+            >
               Keep
             </Button>
+            {offered && restoreTo && (
+              <Link className="btn btn--primary btn--md decision-link-button" to={restoreTo}>
+                Restore the Recovery Point
+              </Link>
+            )}
           </>
         }
       >
-        <CompareBody change={change} />
+        <CompareBody change={change} points={points.data} restoreTo={restoreTo} />
       </Sheet>
     );
   } else {
@@ -456,7 +569,7 @@ export function DecisionSheet({ project, changeId, onClose }: { project: Project
         width={640}
         className="decision-sheet"
       >
-        <RecordBody change={change} projectId={project.id} />
+        <RecordBody change={change} projectId={project.id} points={points.data} restoreTo={restoreTo} />
       </Sheet>
     );
   }

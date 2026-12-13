@@ -1,0 +1,43 @@
+{
+ "travertine_slab": {
+  "name": "Travertine Slab",
+  "type": 1,
+  "categories": [
+   "rock",
+   "floor"
+  ],
+  "tags": [
+   "stone",
+   "cream"
+  ],
+  "authors": {
+   "A Maker": "All"
+  },
+  "download_count": 900,
+  "max_resolution": [
+   8192,
+   8192
+  ],
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/travertine_slab.png?width=256&height=256"
+ },
+ "oak_planks": {
+  "name": "Oak Planks",
+  "type": 1,
+  "categories": [
+   "wood",
+   "floor"
+  ],
+  "tags": [
+   "timber"
+  ],
+  "authors": {
+   "B Maker": "All"
+  },
+  "download_count": 2000,
+  "max_resolution": [
+   4096,
+   4096
+  ],
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/oak_planks.png"
+ }
+}

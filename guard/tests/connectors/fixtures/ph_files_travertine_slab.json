@@ -1,0 +1,51 @@
+{
+ "Diffuse": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_diff_1k.jpg",
+    "md5": "cef1792a9f042c480a1fed21b2068227",
+    "size": 10
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_diff_1k.png",
+    "md5": "9dd4e461268c8034f5c8564e155c67a6",
+    "size": 1
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_diff_2k.jpg",
+    "md5": "415290769594460e2e485922904f345d",
+    "size": 1
+   }
+  }
+ },
+ "nor_gl": {
+  "1k": {
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_nor_gl_1k.png",
+    "md5": "b878c4c2553abf32353f856242f290fc",
+    "size": 9
+   }
+  }
+ },
+ "Rough": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_rough_1k.jpg",
+    "md5": "aa466a32826ea41b02332d2eb0fef1b4",
+    "size": 11
+   }
+  }
+ },
+ "blend": {
+  "1k": {
+   "blend": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/travertine_slab/travertine_slab_1k.blend",
+    "md5": "0",
+    "size": 1,
+    "include": {}
+   }
+  }
+ }
+}

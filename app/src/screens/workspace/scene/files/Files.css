@@ -1,0 +1,98 @@
+/* Scene, Files: a dense table of what the scene depends on; the path sits under each file name. */
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.files__lead {
+  max-width: 64ch;
+  font-size: var(--text-body-lg);
+  color: var(--ink-2);
+}
+
+.files-summary {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.files-table table {
+  table-layout: fixed;
+}
+
+.dep-file {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dep-file__name {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dep-file__path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: 18px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* The relink sheet: each file's present path, then the new one. */
+
+.relink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.relink__lead {
+  color: var(--ink-2);
+}
+
+.relink__list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.relink__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.relink__file {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.relink__old {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.relink__path {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}

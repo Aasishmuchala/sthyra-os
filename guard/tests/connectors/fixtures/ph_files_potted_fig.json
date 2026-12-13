@@ -1,0 +1,18 @@
+{
+ "gltf": {
+  "1k": {
+   "gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/potted_fig/potted_fig_1k.gltf",
+    "md5": "147a2375e4a004740851eb11441ccff6",
+    "size": 27,
+    "include": {
+     "textures/potted_fig_diff_1k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/potted_fig/textures/potted_fig_diff_1k.jpg",
+      "md5": "ae7cbb9e607f660d537f445082a44c68",
+      "size": 9
+     }
+    }
+   }
+  }
+ }
+}

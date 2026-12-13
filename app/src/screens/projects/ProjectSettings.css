@@ -1,0 +1,208 @@
+/* Project settings: one column of sections divided by hairlines. The header extras sit in the workspace name row. */
+
+.project-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.project-settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--hairline);
+}
+
+.project-settings__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.project-settings__heading {
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+}
+
+.project-settings__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.project-settings__form > .notice,
+.project-settings__actions {
+  grid-column: 1 / -1;
+}
+
+.project-settings__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.project-settings__line {
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+
+.project-settings__aside {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.project-settings__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.project-settings__path-line {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* Linked folders */
+
+.project-folders {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+}
+
+.project-folder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: 1px solid var(--hairline);
+}
+
+.project-folder:first-child {
+  border-top: 0;
+}
+
+.project-folder__icon {
+  color: var(--ink-3);
+  align-self: start;
+  margin-top: 2px;
+}
+
+.project-folder__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.project-folder__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.project-folder__storage {
+  font-size: var(--text-small);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.project-folder__path {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-folder__note {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.project-folder__own {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+  max-width: 120px;
+  text-align: right;
+}
+
+.project-settings__link-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.project-settings__link-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-settings__duplicate {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.project-settings__copy-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The header extras, at the end of the Project's name row */
+
+.project-extras {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /* The extras take only the room the Project's name leaves; their text gives way first. */
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--text-small);
+}
+
+/* Below 1280 the settings button keeps its icon and its name for assistive technology only. */
+@media (max-width: 1279px) {
+  .project-extras__settings .btn__text {
+    display: none;
+  }
+}
+
+.project-extras__offline,
+.project-extras__archived {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.project-extras__offline {
+  color: var(--warning);
+}
+
+.project-extras__text {
+  min-width: 0;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-extras__offline .project-extras__text {
+  color: inherit;
+}
+
+.project-extras__archived .btn {
+  flex-shrink: 0;
+}

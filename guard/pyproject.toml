@@ -1,0 +1,28 @@
+[project]
+name = "sthyra-guard"
+version = "0.1.0"
+description = "The Sthyra OS Guard: the single checkpoint every action passes through before it reaches 3ds Max."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "mcp==2.3.0",
+    "pillow==13.0.0",
+]
+
+[project.scripts]
+sthyra-guard = "sthyra_guard.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.3,<0.11.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+testpaths = ["tests"]
+# tests/fakes.py is imported by the tests as `fakes`.
+pythonpath = ["tests"]

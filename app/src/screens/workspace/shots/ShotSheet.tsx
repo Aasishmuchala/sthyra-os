@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Link } from 'react-router';
+import { Check, MessageSquare } from 'lucide-react';
 import type { ClientNote, Shot } from '../../../guard/types';
 import { useGuardAction } from '../../../guard/react';
+import { useProject } from '../../../shell/WorkspaceLayout';
 import { Checkbox, EmptyState, KeyValue, Money, Notice, Panel, Picture, SectionLabel, Select, Sheet, StatusDot, When, useToast } from '../../../components';
-import { conflictText, hoursText, openNoteCount, roundsText, statusOrder, statusText, type ShotStatus } from './shotText';
+import { conflictText, draftFor, hoursText, openNoteCount, roundsText, statusOrder, statusText, type ShotStatus } from './shotText';
+import { RendersSection, ReviewSection } from './ShotReview';
+import { archivedReason } from '../../../guard/labels';
 
 interface ShotSheetProps {
   shot: Shot;
@@ -11,8 +15,11 @@ interface ShotSheetProps {
   onClose: () => void;
 }
 
-/** One camera: the large render, its status, its cost ledger and its client notes. */
+/** One camera: the large render, its status, its cost ledger, its client notes, a review and its render versions. */
 export function ShotSheet({ shot, attached, onClose }: ShotSheetProps) {
+  // An archived Project takes no status or note change: the controls are closed and the reason is shown.
+  const archived = archivedReason(useProject());
+  const project = useProject();
   const toast = useToast();
   const setStatus = useGuardAction((g, id: string, status: ShotStatus) => g.shots.setStatus(id, status));
   const resolve = useGuardAction((g, shotId: string, noteId: string) => g.shots.resolveNote(shotId, noteId));
@@ -52,8 +59,9 @@ export function ShotSheet({ shot, attached, onClose }: ShotSheetProps) {
             value={pendingStatus ?? shot.status}
             onChange={changeStatus}
             options={statusOrder.map((s) => ({ value: s, label: statusText[s] }))}
-            disabled={setStatus.pending}
+            disabled={setStatus.pending || archived !== null}
           />
+          {archived && <p className="tone-muted shot-sheet__archived">{archived}</p>}
           <div className="shot-sheet__scene">
             <p>
               Rendered from {shot.renderedFromScene} · <When iso={shot.renderedAt} />
@@ -93,15 +101,24 @@ export function ShotSheet({ shot, attached, onClose }: ShotSheetProps) {
                       {conflictText(note.conflict)}
                     </Notice>
                   )}
-                  <Checkbox
-                    className="shot-note__done"
-                    label="Done"
-                    checked={resolving.includes(note.id)}
-                    disabled={resolving.includes(note.id)}
-                    onChange={(checked) => {
-                      if (checked) void markDone(note);
-                    }}
-                  />
+                  <div className="shot-note__actions">
+                    <Checkbox
+                      className="shot-note__done"
+                      label="Done"
+                      checked={resolving.includes(note.id)}
+                      disabled={resolving.includes(note.id) || archived !== null}
+                      onChange={(checked) => {
+                        if (checked) void markDone(note);
+                      }}
+                    />
+                    <Link
+                      className="text-link shot-note__chat"
+                      to={`/projects/${shot.projectId}/chat?draft=${encodeURIComponent(draftFor(shot.camera, note))}`}
+                    >
+                      <MessageSquare size={13} strokeWidth={1.75} aria-hidden />
+                      Take to Chat
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -122,6 +139,10 @@ export function ShotSheet({ shot, attached, onClose }: ShotSheetProps) {
             </Panel>
           )}
         </section>
+
+        <ReviewSection shot={shot} project={project} />
+
+        <RendersSection shot={shot} />
       </div>
     </Sheet>
   );

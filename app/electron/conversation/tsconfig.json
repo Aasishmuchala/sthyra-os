@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": ["./*.ts"],
+  // It reaches bridge.ts, shared/ and src/guard/ (bundler resolution): checked by app/tsconfig.support.json instead.
+  "exclude": ["./hookup.test.ts"]
+}

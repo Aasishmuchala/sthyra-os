@@ -1,104 +1,450 @@
-/* Sections are separated by space and one line: the next section label's own hairline. */
+/* The Hub. What you operate is a raised card (surface, hairline, a stronger edge on hover); what is only
+   detected is a quiet sunken tile with no hover. Sections are separated by space and the next label's hairline. */
 .hub {
   display: flex;
   flex-direction: column;
-  gap: var(--space-7);
+  gap: var(--space-8);
 }
 
 .hub__section {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  scroll-margin-top: var(--space-6);
 }
 
 /* The section gap already spaces the label from what follows (as on Rules). */
-.hub__section > .section-label {
+.hub__section > .section-label,
+.hub-attention > .section-label {
   margin-bottom: 0;
 }
 
 .hub__sentence {
   margin: 0;
+  max-width: 80ch;
   color: var(--ink-2);
 }
 
-.hub-name {
+/* Overview */
+
+.hub-overview {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-6);
 }
 
-.hub-name__summary {
+.hub-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.hub-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+button.hub-stat:hover {
+  border-color: var(--hairline-strong);
+}
+
+.hub-stat--still {
+  background: var(--surface-sunken);
+  border-color: transparent;
+}
+
+.hub-stat__value {
+  margin-top: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--text-display);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-stat__line {
   font-size: var(--text-small);
   color: var(--ink-2);
 }
 
-.hub-lastrun {
-  display: inline-flex;
+.hub-stat__go {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  color: var(--ink-3);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+button.hub-stat:hover .hub-stat__go {
+  color: var(--ink);
+}
+
+.hub-attention {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  align-items: baseline;
 }
 
-.hub-detail {
+.hub-attention__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
 }
 
-.hub-detail__pair {
+.hub-attention__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-5);
+}
+
+.hub-attention__row + .hub-attention__row {
+  border-top: 1px solid var(--hairline);
+}
+
+.hub-attention__text.status-dot {
+  flex: 1 1 auto;
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+.hub-attention__action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  font-size: var(--text-small);
+}
+
+.hub-attention__skeleton {
+  flex: 1;
+  max-width: 360px;
+}
+
+.hub-attention__none {
+  padding: var(--space-1) 0;
+}
+
+/* Grids of cards */
+
+.hub-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-.hub-detail__block {
+/* Explicit columns so rows come out balanced: the content width depends only on the window. */
+.hub-grid--extensions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hub-grid--connectors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 1400px) {
+  .hub-grid--extensions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hub-grid--connectors {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.hub-grid > li {
+  display: flex;
+  min-width: 0;
+}
+
+.hub-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.hub-detail__block h3 {
-  margin: 0;
+.hub-group + .hub-group {
+  margin-top: var(--space-2);
 }
 
-.hub-detail__text {
-  margin: 0;
+.hub-group__label {
+  color: var(--ink-3);
 }
 
-.hub-commands {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* A card: content in one column, the footer pinned to the bottom. */
+.hub-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-5);
 }
 
-.hub-commands__item {
+.hub-card.is-selected {
+  border-color: var(--ink-3);
+}
+
+/* The name is the card's button; its hit area covers the whole card. */
+.hub-card__open {
+  color: inherit;
+  text-align: left;
+  border-radius: var(--radius-tag);
+}
+
+.hub-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.hub-card__open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.hub-card:has(.hub-card__open:focus-visible) {
+  border-color: var(--ink-3);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: var(--focus-halo);
+}
+
+/* Controls inside a card sit above the stretched button, so using them never opens the sheet. */
+.hub-card__raise {
+  position: relative;
+  z-index: 1;
+}
+
+.hub-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.hub-card__titles {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+
+.hub-card__name {
+  min-width: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hub-card__version {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.hub-card__summary {
+  color: var(--ink-2);
+}
+
+.hub-card__foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-}
-
-.hub-commands__name {
-  font-weight: 600;
-}
-
-.hub-runs {
-  width: 100%;
-  border-collapse: collapse;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: calc(var(--control-h-sm) + var(--space-3) + 1px);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
   font-size: var(--text-small);
 }
 
-.hub-runs th,
-.hub-runs td {
-  text-align: left;
-  padding: var(--space-1) var(--space-3) var(--space-1) 0;
-  border-bottom: 1px solid var(--hairline);
+/* Extensions */
+
+.hub-monogram {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--accent-wash);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
 }
 
-.hub-runs th {
+.hub-ext__commands {
+  display: grid;
+  /* One tag column on every card (wide enough for "Change"), so the command text starts at the same x. */
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  /* Pushes the footer down by at least one step from the commands. */
+  margin-bottom: var(--space-2);
+}
+
+.hub-ext__commands > li {
+  display: contents;
+}
+
+.hub-ext__command {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  /* Centres a one-line command on its 20 px tag. */
+  padding-top: 1px;
+  font-size: var(--text-small);
+  line-height: 18px;
+  color: var(--ink);
+}
+
+.hub-ext__commands > .hub-ext__more {
+  display: block;
+  grid-column: 1 / -1;
+  font-size: var(--text-small);
+}
+
+.hub-card__run {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* An Extension that is off: quieter, still fully usable. */
+.hub-ext.is-off .hub-card__name,
+.hub-ext.is-off .hub-ext__command {
+  color: var(--ink-2);
+}
+
+.hub-ext.is-off .hub-monogram {
+  background: var(--surface-sunken);
+  color: var(--ink-3);
+}
+
+/* Connectors */
+
+.hub-conn__sends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Pushes the footer down by at least one step from the sentence. */
+  margin-bottom: var(--space-2);
+}
+
+.hub-conn__sends .label {
+  color: var(--ink-3);
+}
+
+.hub-conn__status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hub-conn__nda {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-small);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}
+
+/* The shield sits where a status dot does, so both lines start their text at the same x. */
+.hub-conn__nda svg {
+  flex-shrink: 0;
+  width: 13px;
+  margin-left: -3px;
+  color: var(--ink-3);
+}
+
+.hub-conn__spend {
+  white-space: nowrap;
+}
+
+/* Max Plugins: quiet tiles, read-only. */
+
+.hub-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.hub-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-card);
+}
+
+.hub-tile__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hub-tile__name {
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-body-lg);
   font-weight: 600;
+  color: var(--ink);
+}
+
+.hub-tile__version {
+  flex-shrink: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.hub-tile__vendor {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.hub-tile__status {
+  margin-top: var(--space-3);
+}
+
+.hub-tile__status .status-dot {
+  align-items: flex-start;
+}
+
+.hub-tile__status .status-dot__dot {
+  margin-top: 4px;
+}
+
+.hub-tile__needed {
+  margin-top: var(--space-1);
+  font-size: var(--text-small);
   color: var(--ink-2);
 }

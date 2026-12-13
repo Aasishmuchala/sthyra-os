@@ -2,7 +2,7 @@
 // check that guards a decision is made again on live state when the person decides.
 // Each test name starts with its vector id.
 
-import { createSampleGuard } from './index';
+import { createGuardUnderTest as createSampleGuard, itLocal } from '../../../test-support';
 import { GuardError, type ActionRequest, type Change, type RequestOutcome } from '../types';
 
 const NOW = new Date('2026-12-09T10:00:00Z');
@@ -207,14 +207,16 @@ describe('Paid steps and NDA Projects', () => {
     expect(Object.keys((await g.conversation.get('birchfield')).quotes)).toHaveLength(0);
   });
 
-  it('R13 an amount that is not a positive whole number of cents is refused', async () => {
+  // Local only: NaN and Infinity become null in JSON, so the wire cannot carry them.
+  itLocal('R13 an amount that is not a positive whole number of cents is refused', async () => {
     const g = fresh();
     const quotesBefore = Object.keys((await g.conversation.get('veranza')).quotes).length;
     const amounts: (number | undefined)[] = [-5000, 0, 0.5, NaN, Infinity, undefined];
     for (const amountCents of amounts) {
       const paid = { connectorId: 'higgsfield', label: 'Build a material' } as { connectorId: string; label: string; amountCents: number };
       if (amountCents !== undefined) paid.amountCents = amountCents;
-      const out = await g.tools.submit(req({ role: 'material', requestKind: 'extension-command', action: 'matforge.build-from-photo', paid }));
+      // A picture's amount comes from the request; an Extension Command is always quoted at its own price (S6).
+      const out = await g.tools.submit(req({ role: 'visualisation', action: 'picture.generate', paid }));
       expect(refusalCode(out), String(amountCents)).toBe('invalid-amount');
     }
     const unpriced = await g.tools.submit(req({ role: 'visualisation', action: 'picture.generate' }));
@@ -269,7 +271,7 @@ describe('History is complete', () => {
   it('R14 declining a Quote writes one History entry naming it', async () => {
     const g = fresh();
     const out = await g.tools.submit(
-      req({ role: 'material', requestKind: 'extension-command', action: 'matforge.build-from-photo', paid: { connectorId: 'higgsfield', amountCents: 41, label: 'Build a material' } }),
+      req({ role: 'visualisation', action: 'picture.generate', paid: { connectorId: 'higgsfield', amountCents: 41, label: 'Make a picture' } }),
     );
     if (out.status !== 'quoted') throw new Error(`expected quoted, got ${out.status}`);
     const before = await g.history.list('veranza');

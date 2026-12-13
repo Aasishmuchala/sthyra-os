@@ -1,0 +1,106 @@
+{
+  "id": "maxgaffer",
+  "name": "MaxGaffer",
+  "version": "0.9.3",
+  "summary": "Matches a camera's lighting to a reference picture.",
+  "needs": {
+    "renderer": "V-Ray 7",
+    "maxPlugins": []
+  },
+  "sendsOut": [],
+  "commands": [
+    {
+      "id": "scenario-board",
+      "level": "look",
+      "description": "Show lighting scenarios for a camera side by side.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "Lighting scenarios as small region renders.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [],
+        "properties": []
+      }
+    },
+    {
+      "id": "seed-dome",
+      "level": "add",
+      "description": "Add a dome light seeded from a reference sky.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "A new dome light on the Sthyra_Lights layer.",
+      "declares": {
+        "changeKinds": [],
+        "properties": []
+      }
+    },
+    {
+      "id": "match-camera",
+      "level": "change",
+      "description": "Change the lights so a camera matches a reference.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "A Change Record: each light, its values before and after.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [
+          "set-property"
+        ],
+        "properties": [
+          "Intensity",
+          "Color temperature",
+          "Value"
+        ]
+      }
+    }
+  ],
+  "python": {
+    "module": "maxgaffer_standin",
+    "folder": "."
+  }
+}

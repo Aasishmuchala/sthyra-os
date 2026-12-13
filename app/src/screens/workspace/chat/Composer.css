@@ -202,3 +202,8 @@
 .composer__error {
   font-size: var(--text-small);
 }
+
+.composer__more {
+  gap: 6px;
+  border-style: dashed;
+}

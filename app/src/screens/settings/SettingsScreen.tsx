@@ -1,8 +1,10 @@
-// Settings: where keys are stored (never the keys), the monthly cap, the default Project setting,
-// the model per Role, the theme and the Seats.
+// Settings: keys (stored, replaced, removed; never shown), the monthly cap, the default Project setting,
+// the Roles and their models, the studio standards, the theme, the Seats and About.
+// The key dialog (`?key=`) and the Role sheet (`?role=`) render beside the Screen, with their own loading and error.
 
-import { useState } from 'react';
-import type { ModelId, ProjectSetting, RoleId, Seat, Settings, Theme } from '../../guard/types';
+import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { ModelId, ProjectSetting, RoleId, Settings, Theme } from '../../guard/types';
 import { useGuardAction, useGuardQuery } from '../../guard/react';
 import { modelLabels, roleLabels, settingLabels, settingSentences, themeLabels } from '../../guard/labels';
 import { percentOfCap, spendStatus } from '../../guard/money';
@@ -10,20 +12,21 @@ import {
   DataTable,
   Meter,
   Money,
-  RoleTag,
   Screen,
   SectionLabel,
   SegmentedControl,
   Select,
-  Tag,
   TextField,
-  When,
   useToast,
   type DataTableColumn,
 } from '../../components';
+import { KeysSection } from './KeysSection';
+import { KeyDialog } from './KeyDialog';
+import { RoleSheet } from './RoleSheet';
+import { StandardsSection } from './StandardsSection';
+import { AboutSection, SeatsSection } from './SeatSections';
+import { SAVED } from './settingsText';
 import './SettingsScreen.css';
-
-const SAVED = 'Saved. This is sample data.';
 
 /** Whole dollars from what was typed, or null when it is not a positive number. */
 function parseDollars(text: string): number | null {
@@ -35,7 +38,6 @@ function parseDollars(text: string): number | null {
 
 const CAP_ERROR = 'Enter a whole number of dollars above 0.';
 
-type KeyRow = Settings['keys'][number];
 type RoleRow = Settings['roles'][number];
 type CapRow = Settings['projectCaps'][number];
 
@@ -45,6 +47,24 @@ const modelOptions = (['fable', 'opus', 'sonnet'] as ModelId[]).map((value) => (
 
 export function SettingsScreen() {
   const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const keyId = params.get('key');
+  const roleId = params.get('role');
+  const openParam = useCallback(
+    (name: 'key' | 'role', value: string | null) =>
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          if (value === null) out.delete(name);
+          else out.set(name, value);
+          return out;
+        },
+        { replace: value === null },
+      ),
+    [setParams],
+  );
+  const closeKey = useCallback(() => openParam('key', null), [openParam]);
+  const closeRole = useCallback(() => openParam('role', null), [openParam]);
   const query = useGuardQuery((g) => g.settings.get(), [], ['settings']);
   const [defaultCapDraft, setDefaultCapDraft] = useState<string | null>(null);
   const [capDrafts, setCapDrafts] = useState<Record<string, string>>({});
@@ -110,16 +130,6 @@ export function SettingsScreen() {
     }
   };
 
-  const keyColumns: DataTableColumn<KeyRow>[] = [
-    { key: 'name', header: 'Name', render: (k) => k.name },
-    {
-      key: 'stored',
-      header: 'Stored',
-      render: (k) => (k.present ? 'Stored in Windows credential store' : <span className="tone-muted">Not set</span>),
-    },
-    { key: 'used', header: 'Last used', render: (k) => (k.lastUsedAt ? <When iso={k.lastUsedAt} /> : <span className="tone-muted">–</span>) },
-  ];
-
   const capColumns: DataTableColumn<CapRow>[] = [
     { key: 'project', header: 'Project', render: (row) => row.name },
     { key: 'spend', header: 'Spend this month', align: 'right', render: (row) => <Money cents={row.spendCents} /> },
@@ -170,13 +180,24 @@ export function SettingsScreen() {
   ];
 
   const roleColumns: DataTableColumn<RoleRow>[] = [
-    { key: 'role', header: 'Role', render: (r) => <RoleTag role={r.role} /> },
-    { key: 'ceiling', header: 'Ceiling', render: (r) => r.ceiling },
-    { key: 'arrives', header: 'Arrives', render: (r) => `Stage ${r.arrivesAtStage}` },
+    {
+      key: 'role',
+      header: 'Role',
+      render: (r) => (
+        <span className="settings-role">
+          <button type="button" className="settings-role__open" onClick={() => openParam('role', r.role)}>
+            {roleLabels[r.role]}
+          </button>
+          <span className="settings-role__does">{r.does}</span>
+        </span>
+      ),
+    },
+    { key: 'ceiling', header: 'Ceiling', width: 190, render: (r) => r.ceiling },
+    { key: 'arrives', header: 'Arrives', width: 90, render: (r) => `Stage ${r.arrivesAtStage}` },
     {
       key: 'model',
       header: 'Model',
-      width: 190,
+      width: 150,
       render: (r) => (
         <Select
           label={`Model for ${roleLabels[r.role]}`}
@@ -192,85 +213,78 @@ export function SettingsScreen() {
     },
   ];
 
-  const seatColumns: DataTableColumn<Seat>[] = [
-    {
-      key: 'person',
-      header: 'Person',
-      render: (s) => (
-        <span className="settings-seat">
-          {s.person.name}
-          {s.current && <Tag tone="accent">This Seat</Tag>}
-        </span>
-      ),
-    },
-    { key: 'workstation', header: 'Workstation', render: (s) => s.workstation },
-    { key: 'active', header: 'Last active', render: (s) => <When iso={s.lastActiveAt} /> },
-  ];
-
   return (
-    <Screen id="settings" state={query.state} title="Settings" width="reading" error={query.error}>
-      {settings && (
-        <div className="settings">
-          <section className="settings__section">
-            <SectionLabel>Keys</SectionLabel>
-            <p className="settings__sentence">Keys are stored in the Windows credential store and used only inside the Guard. Sthyra OS never shows a key.</p>
-            <DataTable caption="Keys" columns={keyColumns} rows={settings.keys} rowKey={(k) => k.id} />
-          </section>
+    <>
+      <Screen id="settings" state={settings ? 'ready' : query.state} title="Settings" width="reading" error={query.error}>
+        {settings && (
+          <div className="settings">
+            <KeysSection keys={settings.keys} onStore={(id) => openParam('key', id)} />
 
-          <section className="settings__section">
-            <SectionLabel>Monthly cap</SectionLabel>
-            <div className="settings__default-cap">
-              <TextField
-                label="Default cap for new Projects (USD)"
-                prefix="$"
-                inputMode="numeric"
-                value={defaultCapDraft ?? String(settings.defaultCapCents / 100)}
-                error={errors.default}
-                onChange={setDefaultCapDraft}
-                onBlur={() => void commitDefaultCap()}
+            <section className="settings__section">
+              <SectionLabel>Monthly cap</SectionLabel>
+              <div className="settings__default-cap">
+                <TextField
+                  label="Default cap for new Projects (USD)"
+                  prefix="$"
+                  inputMode="numeric"
+                  value={defaultCapDraft ?? String(settings.defaultCapCents / 100)}
+                  error={errors.default}
+                  onChange={setDefaultCapDraft}
+                  onBlur={() => void commitDefaultCap()}
+                />
+              </div>
+              <p className="settings__sentence">A warning appears at 80% of a Project&apos;s cap. A paid step that would pass the cap is refused.</p>
+              <DataTable caption="Project caps" columns={capColumns} rows={settings.projectCaps} rowKey={(row) => row.projectId} />
+            </section>
+
+            <section className="settings__section">
+              <SectionLabel>New Projects start as</SectionLabel>
+              <SegmentedControl
+                label="Default setting"
+                options={settingOptions}
+                value={settings.defaultSetting}
+                onChange={async (value) => {
+                  if (await setDefaultSetting.run(value)) saved();
+                }}
               />
-            </div>
-            <p className="settings__sentence">A warning appears at 80% of a Project&apos;s cap. A paid step that would pass the cap is refused.</p>
-            <DataTable caption="Project caps" columns={capColumns} rows={settings.projectCaps} rowKey={(row) => row.projectId} />
-          </section>
+              <p className="settings__sentence">{settingSentences[settings.defaultSetting]}</p>
+            </section>
 
-          <section className="settings__section">
-            <SectionLabel>New Projects start as</SectionLabel>
-            <SegmentedControl
-              label="Default setting"
-              options={settingOptions}
-              value={settings.defaultSetting}
-              onChange={async (value) => {
-                if (await setDefaultSetting.run(value)) saved();
-              }}
-            />
-            <p className="settings__sentence">{settingSentences[settings.defaultSetting]}</p>
-          </section>
+            <section className="settings__section">
+              <SectionLabel>Roles</SectionLabel>
+              <p className="settings__sentence">Each Role has its own instructions, what it may call, and a ceiling on the level of action it may take. Open a Role to read them.</p>
+              <DataTable
+                caption="Roles"
+                columns={roleColumns}
+                rows={settings.roles}
+                rowKey={(r) => r.role}
+                onRowClick={(r) => openParam('role', r.role)}
+                selectedKey={roleId}
+              />
+            </section>
 
-          <section className="settings__section">
-            <SectionLabel>Model per Role</SectionLabel>
-            <DataTable caption="Roles" columns={roleColumns} rows={settings.roles} rowKey={(r) => r.role} />
-          </section>
+            <StandardsSection />
 
-          <section className="settings__section">
-            <SectionLabel>Theme</SectionLabel>
-            <SegmentedControl
-              label="Theme"
-              options={themeOptions}
-              value={settings.theme}
-              onChange={async (value) => {
-                if (await setTheme.run(value)) saved();
-              }}
-            />
-          </section>
+            <section className="settings__section">
+              <SectionLabel>Theme</SectionLabel>
+              <SegmentedControl
+                label="Theme"
+                options={themeOptions}
+                value={settings.theme}
+                onChange={async (value) => {
+                  if (await setTheme.run(value)) saved();
+                }}
+              />
+            </section>
 
-          <section className="settings__section">
-            <SectionLabel>Seats</SectionLabel>
-            <p className="settings__sentence">One person on one workstation.</p>
-            <DataTable caption="Seats" columns={seatColumns} rows={settings.seats} rowKey={(s) => s.id} />
-          </section>
-        </div>
-      )}
-    </Screen>
+            <SeatsSection seats={settings.seats} />
+
+            <AboutSection />
+          </div>
+        )}
+      </Screen>
+      {keyId && <KeyDialog key={keyId} keyId={keyId} onClose={closeKey} />}
+      {roleId && <RoleSheet key={roleId} roleId={roleId} onClose={closeRole} />}
+    </>
   );
 }

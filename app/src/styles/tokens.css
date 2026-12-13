@@ -23,6 +23,7 @@
 
   --font-body: 'Inter Variable', system-ui, sans-serif;
   --font-heading: 'Manrope Variable', 'Inter Variable', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --text-label: 11px;
   --text-small: 12px;

@@ -16,15 +16,17 @@ import type {
   KeyEntry,
   LibraryItem,
   LockedSetProposal,
+  MaxInstance,
   MaxPlugin,
   MaxStatus,
-  OpenScene,
   Picture,
   Plan,
   PoolWorkstation,
   Project,
   ProjectSetting,
+  Proposal,
   Quote,
+  RecoveryPoint,
   RenderJob,
   RoleSetting,
   SampleFolder,
@@ -32,6 +34,7 @@ import type {
   Seat,
   Session,
   Shot,
+  Standard,
   StandingRule,
   TaskItem,
   Theme,
@@ -48,6 +51,16 @@ export interface SceneObject {
   layer: string;
   locked: boolean;
   props: Record<string, string>;
+  kind: 'geometry' | 'light' | 'camera' | 'helper';
+  origin: 'modelled' | 'cad-import' | 'merged-asset';
+  /** The locked state the Guard compares against: set when the object is locked, null when it is not. */
+  fingerprint: string | null;
+}
+
+/** A Max window as the sample Guard keeps it: the public fields plus what attaching needs. */
+export interface MaxWindow extends MaxInstance {
+  objectCount: number;
+  renderer: string;
 }
 
 export interface LockedSetMeta {
@@ -64,8 +77,11 @@ export interface State {
   seats: Seat[];
   projects: Project[];
   spendLines: Record<string, { label: string; cents: number }[]>;
+  /** Per Project: selection, busy text, interruption and scene lock. Connection and instances are derived on read. */
   maxStatus: Record<string, MaxStatus>;
-  openScenes: (OpenScene & { objectCount: number; maxVersion: string; renderer: string })[];
+  /** The Max windows on this workstation, kept while 3ds Max is closed so they come back when it opens. */
+  maxWindows: MaxWindow[];
+  maxRunning: boolean;
   scene: SceneObject[];
   explorer: ExplorerItem[];
   tasks: TaskItem[];
@@ -94,10 +110,25 @@ export interface State {
   roles: RoleSetting[];
   defaultSetting: ProjectSetting;
   defaultCapCents: number;
+  /** How many times the person has set the default setting or cap: set-up reads it to know the defaults were confirmed. */
+  defaultsConfirmations: number;
   theme: Theme;
   sampleFolders: SampleFolder[];
   folderScans: Record<string, FolderScan>;
-  counters: { change: number; quote: number; message: number; history: number; other: number };
+  /** Oldest first; at most five per Project. */
+  recoveryPoints: RecoveryPoint[];
+  standards: Standard[];
+  proposals: Proposal[];
+  /** What each Free Script wrote, so restoring the Recovery Point before it can put the scene back. */
+  scriptEffects: Record<string, { objectId: string; property: string; before: string; after: string }[]>;
+  /**
+   * The order in which Recovery Points were taken and Changes applied, keyed by id. The sample clock can stand
+   * still, so times alone cannot say which came first. Seeded ones are 0 and fall back to their times.
+   */
+  sequence: Record<string, number>;
+  /** Each leaf area keeps its own data here, under its area name. */
+  areas: Record<string, unknown>;
+  counters: { change: number; quote: number; message: number; history: number; other: number; sequence: number };
 }
 
 export interface NewHistoryEntry {

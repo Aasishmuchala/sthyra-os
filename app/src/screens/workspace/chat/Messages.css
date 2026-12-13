@@ -270,6 +270,12 @@
 
 /* Quote */
 
+/* The Quote an address points at (?quote=): an accent hairline until another is chosen. */
+.quote-card.is-pointed {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
 .quote-card__top {
   display: flex;
   align-items: flex-start;
@@ -430,6 +436,13 @@
   color: var(--ink-3);
 }
 
+.change-card__script {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-small);
+  color: var(--ink);
+}
+
 .change-card__standing {
   font-size: var(--text-small);
   color: var(--ink-2);
@@ -538,6 +551,45 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.plan-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Review: a compact card by the reviewing Role, advice only */
+
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.review-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+}
+
+.review-card__title {
+  margin-right: auto;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.review-card__note {
   font-size: var(--text-small);
   color: var(--ink-2);
 }

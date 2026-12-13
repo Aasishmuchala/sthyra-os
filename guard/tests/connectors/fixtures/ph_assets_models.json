@@ -1,0 +1,20 @@
+{
+ "potted_fig": {
+  "name": "Potted Fig",
+  "type": 2,
+  "categories": [
+   "plants"
+  ],
+  "tags": [
+   "indoor"
+  ],
+  "authors": {
+   "D Maker": "All"
+  },
+  "download_count": 300,
+  "max_resolution": [
+   2048,
+   2048
+  ]
+ }
+}

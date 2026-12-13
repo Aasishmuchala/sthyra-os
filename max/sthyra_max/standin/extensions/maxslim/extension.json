@@ -1,0 +1,82 @@
+{
+  "id": "maxslim",
+  "name": "MaxSlim",
+  "version": "1.3.0",
+  "summary": "Reports what makes a scene heavy and slims it in one approved step.",
+  "needs": {
+    "max": "2026",
+    "maxPlugins": [
+      {
+        "name": "Forest Pack",
+        "version": "9.0 or later"
+      }
+    ]
+  },
+  "sendsOut": [],
+  "commands": [
+    {
+      "id": "report",
+      "level": "look",
+      "description": "Report the heaviest objects, maps and modifiers.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "The heaviest objects, maps and modifiers, with their memory.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [],
+        "properties": []
+      }
+    },
+    {
+      "id": "slim-scene",
+      "level": "change",
+      "description": "Instance duplicates, resize oversized maps and collapse unused modifiers.",
+      "inputs": [
+        {
+          "name": "ids",
+          "type": "object-ids",
+          "required": false
+        },
+        {
+          "name": "property",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "returns": "What was instanced, resized and collapsed, and what the after-check found.",
+      "longRunning": true,
+      "declares": {
+        "changeKinds": [
+          "reshape"
+        ],
+        "properties": [
+          "Shape"
+        ]
+      }
+    }
+  ],
+  "python": {
+    "module": "maxslim_standin",
+    "folder": "."
+  }
+}

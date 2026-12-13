@@ -1,0 +1,9 @@
+{
+  "methods": [
+    "ai.closeTurn",
+    "ai.openTurn",
+    "conversation.appendMessage",
+    "conversation.sdkSession",
+    "conversation.setSdkSession"
+  ]
+}

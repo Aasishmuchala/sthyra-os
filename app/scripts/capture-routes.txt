@@ -1,0 +1,123 @@
+// The capture list for scripts/layout-check.mjs: one route per line, ids from the sample seed.
+// A query before the hash is a sample switch (see the README); "expect=" names the state the capture should show.
+
+// Existing routes, to confirm nothing regressed
+/projects
+/projects/veranza/chat
+/projects/veranza/chat?change=chg-0147
+/projects/alder/chat?change=chg-0061
+/projects/birchfield/chat
+/projects/cedar/chat
+/projects/veranza/shots
+/projects/veranza/pictures
+/projects/veranza/render
+/projects/veranza/history
+/projects/veranza/rules
+/library
+/hub
+/settings
+/kit
+
+// First run
+/welcome
+/welcome?step=key
+?first-run=1#/projects
+
+// Projects
+/projects?show=archived
+/projects/veranza/chat?project=settings
+
+// Max panel
+/projects/veranza/chat?max=attach
+/projects/cedar/chat?max=attach
+/projects/alder/chat
+
+// Decisions
+/projects/veranza/chat?change=chg-0128
+/projects/veranza/chat?change=chg-0122
+/projects/veranza/chat?change=chg-0130
+/projects/veranza/chat?requests=1
+/projects/veranza/chat?proposal=prop-veranza-c03
+
+// Scene
+/projects/veranza/scene
+/projects/veranza/scene?check=pre-render
+/projects/veranza/scene?check=standards
+/projects/veranza/scene?view=files
+/projects/veranza/scene?view=versions
+/projects/veranza/scene?view=versions&from=ver-veranza-11&to=ver-veranza-12
+/projects/veranza/scene?view=recovery
+/projects/veranza/scene?view=recovery&restore=rp-0073
+/projects/veranza/scene?view=set-aside
+/projects/veranza/scene?view=drawings
+/projects/cedar/scene
+/projects/alder/scene
+
+// Rules
+/projects/veranza/rules?locked-set=edit
+
+// Shots
+/projects/veranza/shots?notes=intake
+/projects/veranza/shots?set=consistency
+/projects/veranza/shots?shot=shot-vz-c03
+/projects/birchfield/shots
+
+// Pictures, Film
+/projects/veranza/pictures?make=new
+/projects/veranza/pictures?picture=pic-vz-08
+/projects/veranza/film
+/projects/veranza/film?clip=clip-vz-03
+/projects/birchfield/film
+/projects/cedar/film
+
+// Render
+/projects/veranza/render?submit=1
+/projects/veranza/render?job=job-0439
+/projects/veranza/render?outputs=C01
+/projects/cedar/render
+
+// Delivery
+/projects/veranza/delivery
+/projects/cedar/delivery
+/projects/birchfield/delivery
+
+// Library
+/library?view=sources
+/library?view=sources&source=polyhaven
+/library?view=sources&source=sketchfab
+/library?view=sources&source=poliigon
+/library?view=sources&file=by-hand
+/library?view=holding
+/library?view=holding&holding=hold-01
+/library?view=folders
+/library?item=lib-m04
+/library?item=lib-a08
+/library?picture=1
+
+// Hub
+/hub?extension=maxslim
+/hub?connector=higgsfield
+/hub?connector=poliigon
+/hub?connector=runway
+/hub?sdk=1
+
+// Workflows
+/workflows
+/workflows?new=1
+/workflows?workflow=wf-tidy-scene
+/workflows?run=wfrun-0001
+
+// Settings
+/settings?key=key-runway
+/settings?role=material
+
+// Loading and error
+?slow=1#/projects/veranza/scene expect=loading
+?slow=1#/workflows expect=loading
+?slow=1#/projects/veranza/delivery expect=loading
+?fail=scene#/projects/veranza/scene expect=error
+?fail=recovery#/projects/veranza/scene?view=recovery expect=error
+?fail=workflows#/workflows expect=error
+?fail=library#/library expect=error
+?fail=delivery#/projects/veranza/delivery expect=error
+?fail=hub#/hub expect=error

@@ -3,14 +3,18 @@ import { FileBox, FolderSearch } from 'lucide-react';
 import type { Project } from '../guard/types';
 import { useGuardQuery } from '../guard/react';
 import { formatUsd } from '../lib/format';
+import { ProjectHeaderExtras } from '../screens/projects/ProjectHeaderExtras';
 import { EmptyState, Meter, Notice, Screen, SettingTag, Skeleton } from '../components';
 import './WorkspaceLayout.css';
 
 const TABS = [
   { to: 'chat', label: 'Chat' },
+  { to: 'scene', label: 'Scene' },
   { to: 'shots', label: 'Shots' },
   { to: 'pictures', label: 'Pictures' },
+  { to: 'film', label: 'Film' },
   { to: 'render', label: 'Render' },
+  { to: 'delivery', label: 'Delivery' },
   { to: 'history', label: 'History' },
   { to: 'rules', label: 'Rules' },
 ];
@@ -99,6 +103,7 @@ export function WorkspaceLayout() {
             <div className="workspace__name-row">
               <h1 className="workspace__name">{data.name}</h1>
               <SettingTag setting={data.setting} />
+              <ProjectHeaderExtras project={data} />
             </div>
             <div className="workspace__scene">
               <FileBox size={14} strokeWidth={1.75} aria-hidden />

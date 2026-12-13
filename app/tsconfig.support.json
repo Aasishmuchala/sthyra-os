@@ -1,0 +1,10 @@
+{
+  // What tsconfig.json (src) and electron/tsconfig.json (the build, tests left out) do not cover: the wire client in
+  // shared/, the parity harness in test-support/, the Electron main process's tests and the conversation loop's
+  // hookup test (electron/conversation/tsconfig.json is nodenext and cannot reach these). Run by `npm run typecheck`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["shared", "test-support", "electron/*.test.ts", "electron/conversation/hookup.test.ts", "vitest.parity.config.ts"]
+}

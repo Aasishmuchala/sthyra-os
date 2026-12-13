@@ -330,6 +330,45 @@ describe('Chat tab', () => {
     }
   });
 
+  it('18 "More sample requests" sits with the suggestions; a Free Script sent from it is approved and kept end to end', async () => {
+    const { user, guard, container } = await mount('/projects/veranza/chat');
+    const more = within(screen.getByTestId('suggestions')).getByRole('button', { name: 'More sample requests' });
+    await user.click(more);
+    const requests = await findSheet('requests');
+    await user.click(await within(requests).findByRole('button', { name: 'Rename the facade objects by level' }));
+    await waitFor(() => expect(sheet('requests')).toBeNull());
+    await waitFor(() => expect(container.querySelectorAll('[data-block="change"]').length).toBeGreaterThan(1));
+    const cards = container.querySelectorAll<HTMLElement>('[data-block="change"]');
+    await user.click(within(cards[cards.length - 1]).getByRole('button', { name: 'Review and decide' }));
+    const approval = await findSheet('approval');
+    await user.click(within(approval).getByRole('button', { name: 'Approve this Free Script' }));
+    const compare = await findSheet('compare');
+    await user.click(within(compare).getByRole('button', { name: 'Keep' }));
+    await findSheet('record');
+    const id = cards[cards.length - 1].getAttribute('data-change-id')!;
+    const change = await guard.changes.get(id);
+    expect(change.state).toBe('kept');
+    expect(change.afterCheck?.lockedSet).toBe('unchanged');
+  });
+
+  it('19 a proposal chosen from its card hands over to the approval sheet, and the address follows', async () => {
+    const { user, container } = await mount('/projects/veranza/chat?requests=1');
+    const requests = await findSheet('requests');
+    await user.click(await within(requests).findByRole('button', { name: 'Match the light in this reference for camera C03' }));
+    await waitFor(() => expect(container.querySelector('[data-block="proposal"]')).not.toBeNull());
+    await user.click(within(container.querySelector<HTMLElement>('[data-block="proposal"]')!).getByRole('button', { name: 'Review the options' }));
+    expect(window.location.hash).toContain('proposal=');
+    const proposal = await findSheet('proposal');
+    await user.click(within(within(proposal).getByRole('article', { name: 'Blue hour' })).getByRole('button', { name: 'Choose this option' }));
+    const approval = await findSheet('approval');
+    expect(within(approval).getByText('Match the reference light for C03: Blue hour')).toBeInTheDocument();
+    expect(window.location.hash).toContain('change=');
+    expect(window.location.hash).not.toContain('proposal=');
+    await waitFor(() =>
+      expect(container.querySelector('[data-block="proposal"]')).toHaveAttribute('data-proposal-state', 'chosen'),
+    );
+  });
+
   it('11 both side panels collapse to a rail and expand again', async () => {
     const { user } = await mount('/projects/veranza/chat');
     await user.click(screen.getByRole('button', { name: 'Collapse Project Explorer' }));

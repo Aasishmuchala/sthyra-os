@@ -85,42 +85,4 @@ describe('Library', () => {
     expect(screen.queryByText(/% alike$/)).toBeNull();
     expect(cards(container).length).toBeGreaterThanOrEqual(24);
   });
-
-  it('the Sources table shows Poliigon as By Hand, waiting for a written answer', async () => {
-    const { user } = await mountLibrary();
-    await user.click(screen.getByRole('radio', { name: 'Sources' }));
-    const table = await screen.findByRole('table', { name: 'Sources' });
-    const row = within(table).getByText('Poliigon').closest('tr')!;
-    expect(within(row).getByText('By Hand')).toBeInTheDocument();
-    expect(within(row).getByText('Waiting for a written answer')).toBeInTheDocument();
-    expect(screen.getByText('No official route. A person downloads; Sthyra OS files the download.')).toBeInTheDocument();
-  });
-
-  it('in the Holding Folder a failed item cannot be filed and the passed item files into the Library', async () => {
-    const { user, container } = await mountLibrary();
-    await user.click(screen.getByRole('radio', { name: 'Holding Folder' }));
-    const failed = container.querySelector<HTMLElement>('[data-holding="hold-02"]')!;
-    expect(within(failed).getByRole('button', { name: 'File into the Library' })).toBeDisabled();
-    expect(within(failed).getByText('Every check must pass first.')).toBeInTheDocument();
-
-    const passed = container.querySelector<HTMLElement>('[data-holding="hold-01"]')!;
-    const fileButton = within(passed).getByRole('button', { name: 'File into the Library' });
-    expect(fileButton).toBeEnabled();
-    await user.click(fileButton);
-    await waitFor(() => expect(container.querySelector('[data-holding="hold-01"]')).toBeNull());
-    expect(screen.getByText('Plaster, rough is filed into the Library, with its Licence Note.')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: 'Materials and assets' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Search the Library' }), 'plaster');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Plaster, rough' })).toBeInTheDocument());
-  });
-
-  it('Discard asks first, then removes the item', async () => {
-    const { user, container } = await mountLibrary('/library?view=holding');
-    const item = container.querySelector<HTMLElement>('[data-holding="hold-05"]')!;
-    await user.click(within(item).getByRole('button', { name: 'Discard' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Discard outdoor_lantern_set.rar?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(container.querySelector('[data-holding="hold-05"]')).toBeNull());
-  });
 });

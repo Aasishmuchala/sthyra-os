@@ -3,12 +3,14 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Download, Pencil, Plus, RotateCcw, Send, Trash2 } from 'lucide-react';
 import type { ChangeState, Level, OutputLabel, RoleId, SourceClass, Theme } from '../../guard/types';
-import { useGuardAction, useGuardQuery } from '../../guard/react';
+import { GuardError } from '../../guard/types';
+import { useGuardAction, useGuardQuery, type GuardQuery } from '../../guard/react';
 import { roleOrder } from '../../guard/labels';
 import {
   Button,
   Card,
   ChangeStateTag,
+  CompareFrame,
   Checkbox,
   ConfirmDialog,
   DataTable,
@@ -23,6 +25,7 @@ import {
   Panel,
   Picture,
   ProgressBar,
+  QueryBoundary,
   RoleTag,
   SampleTag,
   Screen,
@@ -35,6 +38,7 @@ import {
   Skeleton,
   SourceClassTag,
   StatusDot,
+  Steps,
   Switch,
   Tag,
   TextArea,
@@ -59,6 +63,15 @@ const COLOURS = [
   'warning',
   'danger',
 ];
+
+const KIT_STEPS = [
+  { id: 'choose', label: 'Choose' },
+  { id: 'check', label: 'Check' },
+  { id: 'file', label: 'File' },
+];
+
+const LOADING_QUERY: GuardQuery<string> = { data: undefined, state: 'loading', error: null, reload: () => undefined };
+const READY_QUERY: GuardQuery<string> = { data: 'Loaded: the children get the data.', state: 'ready', error: null, reload: () => undefined };
 
 const LEVELS: Level[] = ['look', 'add', 'change'];
 const OUTPUTS: OutputLabel[] = ['scene-edit', 'finish', 'concept'];
@@ -535,6 +548,34 @@ export function KitScreen() {
               rowKey={(row) => row.id}
               empty={<EmptyState title="No render jobs for this Project." size="sm" />}
             />
+          </Example>
+        </KitSection>
+        <KitSection title="Shared parts">
+          <Example caption="QueryBoundary: loading, ready">
+            <div className="kit-column">
+              <QueryBoundary query={LOADING_QUERY} label="Loading the sample">
+                {(text) => <p>{text}</p>}
+              </QueryBoundary>
+              <QueryBoundary query={READY_QUERY}>{(text) => <p className="tone-muted">{text}</p>}</QueryBoundary>
+            </div>
+          </Example>
+          <Example caption="QueryBoundary: error with Try again">
+            <QueryBoundary
+              query={{ data: undefined, state: 'error', error: new GuardError('invalid-state', 'The Guard did not answer in time.'), reload: () => toast.show('Trying again.') }}
+            >
+              {(text: string) => <p>{text}</p>}
+            </QueryBoundary>
+          </Example>
+          <Example caption="Steps: the second is current">
+            <Steps label="Kit steps" steps={KIT_STEPS} current="check" />
+          </Example>
+          <Example caption="CompareFrame: before and after" wide>
+            <div className="kit-compare">
+              <CompareFrame
+                before={{ src: 'sample-media/ba-before.jpg', alt: 'Before' }}
+                after={{ src: 'sample-media/r01.jpg', alt: 'After' }}
+              />
+            </div>
           </Example>
         </KitSection>
       </div>

@@ -1,0 +1,16 @@
+{
+ "hdri": {
+  "1k": {
+   "hdr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/studio_small_03/studio_small_03_1k.hdr",
+    "md5": "2d16497bb83d8364fa2f4e1b1d5ee545",
+    "size": 9
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/studio_small_03/studio_small_03_1k.exr",
+    "md5": "e1671797c52e15f763380b45e841ec32",
+    "size": 1
+   }
+  }
+ }
+}

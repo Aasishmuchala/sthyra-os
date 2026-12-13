@@ -1,0 +1,50 @@
+{
+  "id": "sample",
+  "name": "Sthyra Sample",
+  "version": "1.0.0",
+  "summary": "Shows the Extension contract with one command at each level: Look, Add and Change.",
+  "needs": {
+    "max": "2026",
+    "renderer": null,
+    "maxPlugins": []
+  },
+  "sendsOut": [],
+  "commands": [
+    {
+      "id": "count-by-layer",
+      "level": "look",
+      "description": "Count the objects on each layer.",
+      "inputs": [
+        { "name": "layer", "type": "text", "required": false }
+      ],
+      "returns": "Each layer with its number of objects.",
+      "declares": { "changeKinds": [], "properties": [] }
+    },
+    {
+      "id": "add-marker",
+      "level": "add",
+      "description": "Add a marker on the Sthyra_Markers layer, at an object or at the origin.",
+      "inputs": [
+        { "name": "name", "type": "text", "required": false },
+        { "name": "at", "type": "object-id", "required": false }
+      ],
+      "returns": "The new marker's id.",
+      "declares": { "changeKinds": [], "properties": [] }
+    },
+    {
+      "id": "prefix-names",
+      "level": "change",
+      "description": "Put a prefix in front of the given objects' names.",
+      "inputs": [
+        { "name": "ids", "type": "object-ids", "required": true },
+        { "name": "prefix", "type": "text", "required": true }
+      ],
+      "returns": "A Change Record: each object, its name before and after.",
+      "declares": { "changeKinds": ["set-property"], "properties": ["Name"] }
+    }
+  ],
+  "python": {
+    "module": "sthyra_sample",
+    "folder": "python"
+  }
+}

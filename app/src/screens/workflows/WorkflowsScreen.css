@@ -1,0 +1,291 @@
+/* Workflows: the list, the runs, and the Workflow, write and run sheets. Hairlines, no fills. */
+
+.wf-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.wf-screen__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-screen__section > .section-label {
+  margin-bottom: 0;
+}
+
+.wf-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wf-name__title {
+  font-weight: 500;
+}
+
+.wf-name__summary {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.wf-last {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-last__where {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+/* Sheets */
+
+.wf-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wf-sheet__lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-sheet__summary {
+  margin: 0;
+}
+
+.wf-sheet__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.wf-sheet__section > .section-label {
+  margin-bottom: 0;
+}
+
+.wf-sheet__section > h3 {
+  margin: 0;
+}
+
+.wf-sheet__muted {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.wf-sheet__error {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.wf-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wf-sheet__spacer {
+  flex: 1;
+}
+
+.wf-sentence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.wf-sentence__text {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--hairline-strong);
+  color: var(--ink);
+}
+
+/* Steps */
+
+.wf-steps,
+.wf-run {
+  display: flex;
+  flex-direction: column;
+}
+
+.wf-steps__item,
+.wf-run__step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.wf-steps__item:first-child,
+.wf-run__step:first-child {
+  padding-top: 0;
+}
+
+.wf-steps__n {
+  color: var(--ink-3);
+  font-weight: 500;
+  text-align: right;
+}
+
+.wf-steps__body,
+.wf-run__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wf-steps__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.wf-write__sentence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Runs inside the Workflow sheet */
+
+.wf-runs {
+  display: flex;
+  flex-direction: column;
+}
+
+.wf-runs__row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  text-align: left;
+  font-size: var(--text-small);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.wf-runs__row:hover {
+  background: var(--paper);
+}
+
+.wf-runs__when,
+.wf-runs__at {
+  color: var(--ink-2);
+}
+
+.wf-run-on {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.wf-rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-rename__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The run sheet */
+
+.wf-run__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wf-run__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.wf-run__text {
+  min-width: 0;
+}
+
+.wf-run__status {
+  flex-shrink: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.wf-run__status--done {
+  color: var(--ok);
+}
+
+.wf-run__status--waiting {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.wf-run__status--stopped,
+.wf-run__status--reversed {
+  color: var(--danger);
+}
+
+.wf-run__status--pending {
+  color: var(--ink-3);
+}
+
+.wf-run__step--pending .wf-run__text {
+  color: var(--ink-2);
+}
+
+.wf-run__step.is-current .wf-steps__n {
+  color: var(--ink);
+}
+
+.wf-run__note {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.wf-run__note--stopped {
+  color: var(--ink);
+}
+
+.wf-run__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  font-size: var(--text-small);
+}

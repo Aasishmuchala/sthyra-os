@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { ImageUp, PackageSearch, X } from 'lucide-react';
 import type { LibraryItem } from '../../guard/types';
@@ -39,7 +39,7 @@ interface MaterialsViewProps {
 /** The grid of materials and assets, with search, filters and search by picture. */
 export function MaterialsView({ filters, onFilters, items, pictureMatch, onPictureMatch }: MaterialsViewProps) {
   const [params, setParams] = useSearchParams();
-  const [pictureSheet, setPictureSheet] = useState(false);
+  const pictureSheet = params.get('picture') === '1';
   const openId = params.get('item');
 
   // With a picture search, the grid shows its matches (still narrowed by the filters), most alike first.
@@ -49,19 +49,21 @@ export function MaterialsView({ filters, onFilters, items, pictureMatch, onPictu
     return pictureMatch.matches.filter((m) => ids.has(m.item.id)).map((m) => ({ item: m.item, similarity: m.similarity as number | null }));
   }, [items, pictureMatch]);
 
-  const selected = openId ? (shown.find((s) => s.item.id === openId)?.item ?? items.find((i) => i.id === openId) ?? null) : null;
+  const openName = openId ? (items.find((i) => i.id === openId)?.name ?? null) : null;
 
-  const openItem = (id: string | null) => {
+  const setParam = (key: 'item' | 'picture', value: string | null) => {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (id) next.set('item', id);
-        else next.delete('item');
+        if (value) next.set(key, value);
+        else next.delete(key);
         return next;
       },
       { replace: true },
     );
   };
+  const openItem = (id: string | null) => setParam('item', id);
+  const setPictureSheet = (open: boolean) => setParam('picture', open ? '1' : null);
 
   const set = <K extends keyof ItemFilters>(key: K, value: ItemFilters[K]) => onFilters({ ...filters, [key]: value });
 
@@ -115,13 +117,13 @@ export function MaterialsView({ filters, onFilters, items, pictureMatch, onPictu
         <ul className="library-grid" aria-label="Materials and assets">
           {shown.map(({ item, similarity }) => (
             <li key={item.id}>
-              <LibraryCard item={item} similarity={similarity} onOpen={() => openItem(item.id)} />
+              <LibraryCard item={item} similarity={similarity} incomplete={item.incomplete?.length ? item.incomplete : null} onOpen={() => openItem(item.id)} />
             </li>
           ))}
         </ul>
       )}
 
-      {selected && <LibraryItemSheet item={selected} onClose={() => openItem(null)} />}
+      {openId && <LibraryItemSheet itemId={openId} name={openName} onClose={() => openItem(null)} />}
       <PictureSearchSheet
         open={pictureSheet}
         onClose={() => setPictureSheet(false)}
@@ -134,7 +136,15 @@ export function MaterialsView({ filters, onFilters, items, pictureMatch, onPictu
   );
 }
 
-function LibraryCard({ item, similarity, onOpen }: { item: LibraryItem; similarity: number | null; onOpen: () => void }) {
+interface LibraryCardProps {
+  item: LibraryItem;
+  similarity: number | null;
+  /** What is incomplete, or null when nothing is. */
+  incomplete: string[] | null;
+  onOpen: () => void;
+}
+
+function LibraryCard({ item, similarity, incomplete, onOpen }: LibraryCardProps) {
   const note = item.licenceNote;
   return (
     <article className="library-card" data-item={item.id} data-kind={item.kind}>
@@ -158,6 +168,11 @@ function LibraryCard({ item, similarity, onOpen }: { item: LibraryItem; similari
             <Tag tone="warning">source unknown</Tag>
           )}
           {item.generated && <Tag className="library-card__generated">Generated Asset</Tag>}
+          {incomplete && (
+            <Tag className="library-card__incomplete" title={incomplete.join('. ')}>
+              incomplete
+            </Tag>
+          )}
         </div>
       </div>
     </article>

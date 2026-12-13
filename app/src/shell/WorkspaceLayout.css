@@ -92,13 +92,16 @@
 
 .workspace__tabs {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-5);
+  min-width: 0;
   margin-bottom: -1px;
+  overflow-x: auto;
 }
 
 .workspace__tab {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   height: 38px;
   font-size: var(--text-body);

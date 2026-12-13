@@ -1,7 +1,9 @@
-// The Render tab: the render queue for this Project and the Pool of studio workstations.
+// The Render tab: the render queue for this Project, sending cameras to render (?submit=1), one job (?job=),
+// outputs by camera (?outputs=), settings advice, Vantage, and the Pool of studio workstations.
 
 import { useState } from 'react';
-import type { PoolWorkstation, RenderJob } from '../../../guard/types';
+import { Clapperboard } from 'lucide-react';
+import type { RenderJob } from '../../../guard/types';
 import { useGuardAction, useGuardQuery } from '../../../guard/react';
 import { useProject } from '../../../shell/WorkspaceLayout';
 import {
@@ -19,22 +21,14 @@ import {
   When,
   type DataTableColumn,
 } from '../../../components';
+import { JOB_STATE, NOT_CONNECTED, POOL_STATE } from './renderText';
+import { useRenderParam } from './renderHooks';
+import { SubmitSheet } from './SubmitSheet';
+import { JobSheet } from './JobSheet';
+import { OutputsSection, OutputsSheet } from './Outputs';
+import { SettingsAdvice, VantagePanel } from './AdviceAndVantage';
 import './RenderTab.css';
-
-const JOB_STATE: Record<RenderJob['state'], { tone: 'neutral' | 'busy' | 'ok' | 'danger'; label: string }> = {
-  queued: { tone: 'neutral', label: 'Queued' },
-  rendering: { tone: 'busy', label: 'Rendering' },
-  done: { tone: 'ok', label: 'Done' },
-  failed: { tone: 'danger', label: 'Failed' },
-  cancelled: { tone: 'neutral', label: 'Cancelled' },
-};
-
-const POOL_STATE: Record<PoolWorkstation['state'], { tone: 'ok' | 'busy' | 'warning' | 'neutral'; label: string }> = {
-  free: { tone: 'ok', label: 'Free' },
-  rendering: { tone: 'busy', label: 'Rendering' },
-  'taken-back': { tone: 'warning', label: 'Taken back by its artist' },
-  offline: { tone: 'neutral', label: 'Offline' },
-};
+import { archivedReason } from '../../../guard/labels';
 
 const STATE_ORDER: RenderJob['state'][] = ['rendering', 'queued', 'failed', 'done', 'cancelled'];
 
@@ -42,10 +36,11 @@ export function RenderTab() {
   const project = useProject();
   const jobsQuery = useGuardQuery((g) => g.render.jobs(project.id), [project.id], ['render']);
   const poolQuery = useGuardQuery((g) => g.render.pool(), [], ['render']);
-  const retry = useGuardAction((g, jobId: string) => g.render.retry(jobId));
   const cancel = useGuardAction((g, jobId: string) => g.render.cancel(jobId));
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<RenderJob | null>(null);
+  const [submitParam, setSubmit] = useRenderParam('submit');
+  const [jobParam, setJob] = useRenderParam('job');
+  const [outputsParam, setOutputs] = useRenderParam('outputs');
 
   const state = jobsQuery.state === 'error' || poolQuery.state === 'error' ? 'error' : jobsQuery.state === 'loading' || poolQuery.state === 'loading' ? 'loading' : 'ready';
   const pool = poolQuery.data ?? [];
@@ -56,7 +51,7 @@ export function RenderTab() {
   const columns: DataTableColumn<RenderJob>[] = [
     { key: 'camera', header: 'Camera', render: (job) => job.camera },
     { key: 'scene', header: 'Scene', render: (job) => job.sceneFileName },
-    { key: 'resolution', header: 'Resolution', render: (job) => <span className="num">{job.resolution}</span> },
+    { key: 'resolution', header: 'Resolution', render: (job) => <span className="num render-nowrap">{job.resolution}</span> },
     {
       key: 'state',
       header: 'State',
@@ -109,97 +104,109 @@ export function RenderTab() {
     },
   ];
 
-  const onRowClick = (job: RenderJob) => {
-    if (job.state !== 'failed') return;
-    setExpandedKey((key) => (key === job.id ? null : job.id));
-  };
-
   return (
-    <Screen id="render" state={state} error={jobsQuery.error ?? poolQuery.error}>
-      <div className="render">
-        <Notice tone="info">Render manager: not connected. This queue is sample data.</Notice>
+    <>
+      <Screen id="render" state={state} error={jobsQuery.error ?? poolQuery.error}>
+        <div className="render">
+          <Notice tone="info">{NOT_CONNECTED}</Notice>
 
-        <section className="render__section" aria-label="Jobs">
-          <SectionLabel>Jobs</SectionLabel>
-          <DataTable
-            caption="Render jobs"
-            columns={columns}
-            rows={jobs}
-            rowKey={(job) => job.id}
-            onRowClick={onRowClick}
-            expandedKey={expandedKey}
-            renderExpanded={(job) =>
-              job.state === 'failed' ? (
-                <div className="render-failure">
-                  <p className="tone-danger">{job.failure}</p>
-                  <p className="tone-muted">Attempt {job.attempts}</p>
-                  <div>
-                    <Button variant="secondary" size="sm" pending={retry.pending} onClick={() => void retry.run(job.id)}>
-                      Retry
-                    </Button>
-                  </div>
-                </div>
-              ) : null
-            }
-            empty={<EmptyState title="No render jobs for this Project." size="sm" />}
-          />
-        </section>
+          <section className="render__section" aria-label="Jobs">
+            <SectionLabel
+              aside={
+                <Button variant="primary" size="sm" icon={Clapperboard} disabledReason={archivedReason(project)} onClick={() => setSubmit('1')}>
+                  Render cameras
+                </Button>
+              }
+            >
+              Jobs
+            </SectionLabel>
+            <DataTable
+              caption="Render jobs"
+              columns={columns}
+              rows={jobs}
+              rowKey={(job) => job.id}
+              onRowClick={(job) => setJob(job.id)}
+              selectedKey={jobParam}
+              empty={
+                <EmptyState
+                  title="No render jobs for this Project."
+                  text="Jobs appear here once cameras are sent with Render cameras, after the pre-render check passes."
+                  size="sm"
+                />
+              }
+            />
+          </section>
 
-        <section className="render__section" aria-label="Pool">
-          <SectionLabel>Pool</SectionLabel>
-          <p className="render__sentence">The studio workstations that take render jobs while their artist is away.</p>
-          {pool.length === 0 ? (
-            <EmptyState title="No workstations in the Pool." size="sm" />
-          ) : (
-            <div className="render-pool">
-              {pool.map((ws) => {
-                const status = POOL_STATE[ws.state];
-                const job = ws.currentJobId ? jobById.get(ws.currentJobId) : undefined;
-                return (
-                  <Card key={ws.id} className="render-pool__card" data-testid="pool-card">
-                    <div className="render-pool__head">
-                      <h3 className="render-pool__name">{ws.name}</h3>
-                      <StatusDot tone={status.tone} label={status.label} />
-                    </div>
-                    <p className="render-pool__artist">{ws.artist}</p>
-                    <div className="render-pool__memory">
-                      <Meter
-                        label="Memory"
-                        value={ws.memoryUsedGb ?? 0}
-                        max={ws.memoryGb}
-                        valueText={ws.memoryUsedGb !== null ? `${ws.memoryUsedGb} of ${ws.memoryGb} GB` : `${ws.memoryGb} GB`}
-                      />
-                      <span className="render-pool__memory-text num">
-                        <span className="label">Memory</span>{' '}
-                        {ws.memoryUsedGb !== null ? `${ws.memoryUsedGb} of ${ws.memoryGb} GB` : `${ws.memoryGb} GB`}
-                      </span>
-                    </div>
-                    <p className="render-pool__line">{ws.gpu}</p>
-                    {job && <p className="render-pool__line">Camera {job.camera}</p>}
-                    {ws.note && <p className="render-pool__note">{ws.note}</p>}
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+          <section className="render__section" aria-label="Outputs">
+            <SectionLabel>Outputs</SectionLabel>
+            <OutputsSection projectId={project.id} onOpen={(camera) => setOutputs(camera)} />
+          </section>
 
-      <ConfirmDialog
-        open={cancelling !== null}
-        title={cancelling ? `Cancel the render of camera ${cancelling.camera}?` : 'Cancel this render?'}
-        body="The job stops and its workstation is released. You can send it again later."
-        confirmLabel="Cancel the render"
-        cancelLabel="Keep it"
-        tone="danger"
-        pending={cancel.pending}
-        onCancel={() => setCancelling(null)}
-        onConfirm={() => {
-          const job = cancelling;
-          if (!job) return;
-          void cancel.run(job.id).then(() => setCancelling(null));
-        }}
-      />
-    </Screen>
+          <div className="render__pair">
+            <SettingsAdvice project={project} />
+            <VantagePanel project={project} />
+          </div>
+
+          <section className="render__section" aria-label="Pool">
+            <SectionLabel>Pool</SectionLabel>
+            <p className="render__sentence">The studio workstations that take render jobs while their artist is away.</p>
+            {pool.length === 0 ? (
+              <EmptyState title="No workstations in the Pool." size="sm" />
+            ) : (
+              <div className="render-pool">
+                {pool.map((ws) => {
+                  const status = POOL_STATE[ws.state];
+                  const job = ws.currentJobId ? jobById.get(ws.currentJobId) : undefined;
+                  return (
+                    <Card key={ws.id} className="render-pool__card" data-testid="pool-card">
+                      <div className="render-pool__head">
+                        <h3 className="render-pool__name">{ws.name}</h3>
+                        <StatusDot tone={status.tone} label={status.label} />
+                      </div>
+                      <p className="render-pool__artist">{ws.artist}</p>
+                      <div className="render-pool__memory">
+                        <Meter
+                          label="Memory"
+                          value={ws.memoryUsedGb ?? 0}
+                          max={ws.memoryGb}
+                          valueText={ws.memoryUsedGb !== null ? `${ws.memoryUsedGb} of ${ws.memoryGb} GB` : `${ws.memoryGb} GB`}
+                        />
+                        <span className="render-pool__memory-text num">
+                          <span className="label">Memory</span>{' '}
+                          {ws.memoryUsedGb !== null ? `${ws.memoryUsedGb} of ${ws.memoryGb} GB` : `${ws.memoryGb} GB`}
+                        </span>
+                      </div>
+                      <p className="render-pool__line">{ws.gpu}</p>
+                      {job && <p className="render-pool__line">Camera {job.camera}</p>}
+                      {ws.note && <p className="render-pool__note">{ws.note}</p>}
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <ConfirmDialog
+          open={cancelling !== null}
+          title={cancelling ? `Cancel the render of camera ${cancelling.camera}?` : 'Cancel this render?'}
+          body="The job stops and its workstation is released. You can send it again later."
+          confirmLabel="Cancel the render"
+          cancelLabel="Keep it"
+          tone="danger"
+          pending={cancel.pending}
+          onCancel={() => setCancelling(null)}
+          onConfirm={() => {
+            const job = cancelling;
+            if (!job) return;
+            void cancel.run(job.id).then(() => setCancelling(null));
+          }}
+        />
+      </Screen>
+      {/* Outside the screen's own states: each sheet loads and fails on its own, so a deep link always opens it. */}
+      {submitParam && <SubmitSheet project={project} onClose={() => setSubmit(null)} />}
+      {jobParam && <JobSheet key={jobParam} projectId={project.id} jobId={jobParam} onClose={() => setJob(null)} />}
+      {outputsParam && <OutputsSheet key={outputsParam} projectId={project.id} camera={outputsParam} onClose={() => setOutputs(null)} />}
+    </>
   );
 }

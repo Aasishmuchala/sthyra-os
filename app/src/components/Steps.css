@@ -1,0 +1,50 @@
+/* An ordered list of steps with one current. */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--ink-3);
+}
+
+.steps__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.steps__item.is-done {
+  color: var(--ink-2);
+}
+
+.steps__item.is-done .steps__mark {
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+}
+
+.steps__item.is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steps__item.is-current .steps__mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}

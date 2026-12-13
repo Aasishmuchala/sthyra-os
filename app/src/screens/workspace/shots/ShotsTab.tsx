@@ -1,16 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Camera, MessageSquare } from 'lucide-react';
+import { Camera, MessageSquare, MessageSquarePlus } from 'lucide-react';
 import type { Shot } from '../../../guard/types';
 import { useGuardQuery } from '../../../guard/react';
 import { useProject } from '../../../shell/WorkspaceLayout';
 import { plural } from '../../../lib/format';
-import { Card, EmptyState, Picture, Screen, SegmentedControl, StatusDot, When } from '../../../components';
+import { Button, Card, EmptyState, Picture, Screen, SegmentedControl, StatusDot, When, useToast } from '../../../components';
 import { ShotSheet } from './ShotSheet';
+import { NotesSheet } from './NotesSheet';
+import { SetConsistencyView } from './SetConsistencyView';
 import { ledgerText, openNoteCount, openNotesText, statusText, statusTone, type ShotStatus } from './shotText';
 import './ShotsTab.css';
+import { archivedReason } from '../../../guard/labels';
 
 type Filter = 'all' | ShotStatus;
+type View = 'book' | 'consistency';
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -19,13 +23,25 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'approved', label: 'Approved' },
 ];
 
-/** The shot book: one card per camera, its latest render, its client notes and what it cost. */
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'book', label: 'Shot book' },
+  { value: 'consistency', label: 'Set consistency' },
+];
+
+/**
+ * The shot book: one card per camera, its latest render, its client notes and what it cost.
+ * `?set=consistency` shows the set view instead; `?notes=intake` opens the client-notes sheet; `?shot=<id>` a shot.
+ */
 export function ShotsTab() {
   const project = useProject();
+  const toast = useToast();
   const shots = useGuardQuery((g) => g.shots.list(project.id), [project.id], ['shots']);
   const [filter, setFilter] = useState<Filter>('all');
   const [params, setParams] = useSearchParams();
   const openId = params.get('shot');
+  const notesParam = params.get('notes');
+  const viewParam = params.get('set');
+  const view: View = viewParam === 'consistency' ? 'consistency' : 'book';
 
   const list = useMemo(() => shots.data ?? [], [shots.data]);
   const visible = filter === 'all' ? list : list.filter((s) => s.status === filter);
@@ -34,48 +50,92 @@ export function ShotsTab() {
   const selected = openId ? (list.find((s) => s.id === openId) ?? null) : null;
   const attached = project.attachedScene?.fileName ?? null;
 
-  const openShot = (id: string | null) => {
+  const setSearch = (name: string, value: string | null) => {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (id) next.set('shot', id);
-        else next.delete('shot');
+        if (value) next.set(name, value);
+        else next.delete(name);
         return next;
       },
       { replace: true },
     );
   };
+  const openShot = (id: string | null) => setSearch('shot', id);
 
-  const state = shots.data ? 'ready' : shots.state;
+  // A parameter naming something this tab does not know: say so once and remove it.
+  const unknown =
+    notesParam !== null && notesParam !== 'intake'
+      ? { name: 'notes', text: 'That is not a sheet of the Shots tab.' }
+      : viewParam !== null && viewParam !== 'consistency'
+        ? { name: 'set', text: 'That is not a view of the Shots tab.' }
+        : openId !== null && shots.data !== undefined && selected === null
+          ? { name: 'shot', text: 'That camera is not in this shot book.' }
+          : null;
+  const reported = useRef<string | null>(null);
+  useEffect(() => {
+    if (!unknown) {
+      reported.current = null;
+      return;
+    }
+    if (reported.current === unknown.name) return;
+    reported.current = unknown.name;
+    toast.show(unknown.text, 'danger');
+    setSearch(unknown.name, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unknown?.name]);
+
+  // The set view loads on its own, so its loading and error states are its own.
+  const state = view === 'consistency' || shots.data ? 'ready' : shots.state;
 
   return (
-    <Screen id="shots" state={state} error={shots.error}>
-      <div className="shots-toolbar">
-        <SegmentedControl label="Status" options={FILTERS} value={filter} onChange={setFilter} />
-        <p className="shots-toolbar__count" data-testid="shots-count">
-          {plural(list.length, 'camera')} · {approved} approved · {plural(openNotes, 'open client note')}
-        </p>
-      </div>
+    <>
+      <Screen id="shots" state={state} error={shots.error}>
+        <div className="shots-toolbar">
+          <div className="shots-toolbar__group">
+            <SegmentedControl
+              label="Shot book or set consistency"
+              options={VIEWS}
+              value={view}
+              onChange={(next) => setSearch('set', next === 'consistency' ? 'consistency' : null)}
+            />
+            {view === 'book' && <SegmentedControl label="Status" options={FILTERS} value={filter} onChange={setFilter} />}
+          </div>
+          <div className="shots-toolbar__group">
+            {shots.data && (
+              <p className="shots-toolbar__count" data-testid="shots-count">
+                {plural(list.length, 'camera')} · {approved} approved · {plural(openNotes, 'open client note')}
+              </p>
+            )}
+            <Button icon={MessageSquarePlus} disabledReason={archivedReason(project)} onClick={() => setSearch('notes', 'intake')}>
+              Add client notes
+            </Button>
+          </div>
+        </div>
 
-      {visible.length === 0 ? (
-        <EmptyState
-          icon={Camera}
-          size="sm"
-          title={list.length === 0 ? 'No cameras in this shot book yet' : `No ${statusText[filter as ShotStatus].toLowerCase()} shots`}
-          text={list.length === 0 ? 'Each camera in the Attached Scene gets a card here once it has been rendered.' : 'Choose All to see every camera.'}
-        />
-      ) : (
-        <ul className="shots-grid" aria-label="Shots">
-          {visible.map((shot) => (
-            <li key={shot.id}>
-              <ShotCard shot={shot} attached={attached} onOpen={() => openShot(shot.id)} />
-            </li>
-          ))}
-        </ul>
-      )}
+        {view === 'consistency' ? (
+          <SetConsistencyView project={project} />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={Camera}
+            size="sm"
+            title={list.length === 0 ? 'No cameras in this shot book yet' : `No ${statusText[filter as ShotStatus].toLowerCase()} shots`}
+            text={list.length === 0 ? 'Each camera in the Attached Scene gets a card here once it has been rendered.' : 'Choose All to see every camera.'}
+          />
+        ) : (
+          <ul className="shots-grid" aria-label="Shots">
+            {visible.map((shot) => (
+              <li key={shot.id}>
+                <ShotCard shot={shot} attached={attached} onOpen={() => openShot(shot.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {selected && <ShotSheet shot={selected} attached={attached} onClose={() => openShot(null)} />}
-    </Screen>
+        {selected && <ShotSheet shot={selected} attached={attached} onClose={() => openShot(null)} />}
+      </Screen>
+      {notesParam === 'intake' && <NotesSheet project={project} onClose={() => setSearch('notes', null)} />}
+    </>
   );
 }
 

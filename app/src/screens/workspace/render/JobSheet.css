@@ -1,0 +1,72 @@
+/* One render job: state, attempts, V-Ray's messages in the monospace stack, folders. */
+
+.render-job {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.render-job__state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.render-job__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.render-job__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.render-job__section > .section-label {
+  margin-bottom: 0;
+}
+
+.render-job__reason {
+  overflow-wrap: anywhere;
+}
+
+.render-job__empty {
+  margin: 0;
+}
+
+.render-job__picture {
+  border-radius: var(--radius-control);
+}
+
+.render-job__error {
+  margin-top: var(--space-4);
+}
+
+.render-job__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.render-log {
+  margin: 0;
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+  background: var(--surface-sunken);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.render-log__line.is-error {
+  color: var(--danger);
+}
